@@ -35,8 +35,8 @@
   - 左侧浏览知识库（搜索 / 全部知识库），右侧显示条目列表与面包屑路径，支持进入文件夹、返回上级。
   - 条目列表内按标题搜索；顶部提示“ima 搜索仅匹配标题与名称”，避免误以为能搜正文。
   - 阅读视图：笔记与 Markdown 显示正文并保留段落/源码，图片直接预览；未知类型给出“暂不支持”的说明。
-  - 导入链接：确认对话框选择目标知识库并粘贴链接列表，明确标注“写操作”，提交后给出结果并刷新当前列表；界面暂不支持选择目标文件夹（Agent 工具 `ima_import_urls` 支持 `folder_id`）；不提供删除、改名或新建知识库。
-  - 页面右上角「配置」按钮打开配置对话框；未配置时显示引导与配置表单。
+  - 导入链接：确认对话框选择目标知识库并粘贴链接列表，明确标注“写操作”，提交后给出结果并跳转到目标知识库根目录（导入的链接位于根目录）；界面暂不支持选择目标文件夹（Agent 工具 `ima_import_urls` 支持 `folder_id`）；不提供删除、改名或新建知识库。
+  - 页面右上角的状态胶囊（「已连接」/「未配置」）点击打开配置对话框；未配置时显示引导卡片与「配置」按钮。
 - **Plugins 详情页配置区**：在 DSH 的 Plugins 页面打开 `dsh-tencent-ima` 的详情页，即可看到凭据配置面板（查看当前凭据来源、保存/清除凭据、测试连接），无需改文件。
 - 界面中英文跟随 DSH 语言；所有密钥只在 Host 侧使用，不会回传到浏览器。
 
@@ -72,7 +72,7 @@ plugin_manager install_bundle target: "C:/path/to/dsh-tencent-ima"
 
 ### 推荐：在界面里配置
 
-1. 打开 **Plugins** 页面 → `dsh-tencent-ima` 详情页 → 凭据配置区（也可在「ima 知识库」页面点「配置」）。
+1. 打开 **Plugins** 页面 → `dsh-tencent-ima` 详情页 → 凭据配置区（也可在「ima 知识库」页面点击右上角状态胶囊，或未配置引导里的「配置」按钮）。
 2. 填入 ima 开放平台（<https://ima.qq.com/agent-interface>）签发的 **Client ID** 与 **API Key**，点击保存。
 3. 凭据写入 DSH 凭据存储（默认 `~/.dsh/.credentials.yaml` 的 `refs:` 下 `IMA_CLIENT_ID` / `IMA_API_KEY`），不会写入插件仓库或 `cordis.patch.yml`，也**不会**回显给浏览器。
 4. 点「测试连接」确认可用；之后打开「ima 知识库」页面即可浏览和阅读。
@@ -126,7 +126,7 @@ ima OpenAPI 的 `search_knowledge` 目前只匹配标题，`search_knowledge_bas
 - `ima_import_urls` 是唯一写操作，且只接受 http/https 链接；不向真实知识库自动写入测试数据。
 - 笔记正文格式使用 `target_content_format: 0`（纯文本）；Markdown 按源码展示。
 - 图片等由 ima 返回的签名链接有有效期，过期后重新打开条目即可。
-- 工具结果不缓存；长笔记/长文件会占用对话上下文（工具内容 8000 字符截断，Web 阅读器最多 200,000 字符）。
+- 工具结果不缓存；长笔记/长文件会占用对话上下文（`ima_get_media_info` 内联的 `note_content` 超过 8000 字符会截断并提示改用 `ima_get_note_content`；后者返回完整正文；Web 阅读器最多 200,000 字符）。
 
 ## 开发
 
@@ -139,7 +139,7 @@ node --check client.js
 npm test
 ```
 
-`test/service.test.mjs` 随仓库发布，可用 `npm test` 运行：它从 `~/.dsh/.credentials.yaml`（可用 `DSH_HOME` 或 `IMA_TEST_CREDENTIALS` 指定路径）的 `refs:` 读取 `IMA_CLIENT_ID` / `IMA_API_KEY`，缺少凭据时会失败；测试只调用只读接口与参数校验，不向真实知识库写入。默认运行 14 项通用检查；设置 `IMA_TEST_KB_ID=<有权限的知识库 ID>` 会额外运行知识库相关的浏览、搜索与阅读检查（17 项，可用 `IMA_TEST_QUERY` 指定标题搜索词，默认 `架构`）。`.ref/` 仅用于本地开发、接口探测与临时脚本，**不会随仓库或 npm 包分发**（见 `.gitignore` 与 `package.json` 的 `files`）。
+`test/service.test.mjs` 随仓库发布，可用 `npm test` 运行：它从 `~/.dsh/.credentials.yaml`（可用 `DSH_HOME` 或 `IMA_TEST_CREDENTIALS` 指定路径）的 `refs:` 读取 `IMA_CLIENT_ID` / `IMA_API_KEY`，缺少凭据时会失败；测试只调用只读接口与参数校验；导入（写）接口的检查仅用不存在的知识库 ID 验证上游失败路径，不会向真实知识库写入内容。默认运行 14 项通用检查；设置 `IMA_TEST_KB_ID=<有权限的知识库 ID>` 会再运行 3 项知识库相关检查（浏览、搜索、阅读），共 17 项（可用 `IMA_TEST_QUERY` 指定标题搜索词，默认 `架构`）。`.ref/` 仅用于本地开发、接口探测与临时脚本，**不会随仓库或 npm 包分发**（见 `.gitignore` 与 `package.json` 的 `files`）。
 
 文件结构：
 

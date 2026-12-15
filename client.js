@@ -13,6 +13,7 @@ window.__ModuleLoader__.load({
 
     const dictionaries = {
       en: {
+        langCode: 'en',
         navTitle: 'ima knowledge base',
         title: 'ima knowledge base',
         subtitle: 'Browse, search, and import content in your Tencent ima knowledge bases.',
@@ -57,7 +58,7 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: 'Search titles',
         titleSearchLabel: 'Search titles',
         importButton: 'Import links',
-        searchHint: 'ima search matches titles only, not note bodies (for vector/full-text search, see docs/VECTOR-SEARCH.md).',
+        searchHint: 'ima search matches titles only, not note bodies. To find content by text, browse the folders and open items in the reader.',
         searchResultsFor: 'Results for “{query}”',
         backToDirectory: 'Back to directory',
         breadcrumbLabel: 'Current location',
@@ -88,15 +89,15 @@ window.__ModuleLoader__.load({
         importTargetLoading: 'Loading knowledge bases that accept content…',
         importTargetEmpty: 'No knowledge bases accept content.',
         importTargetMore: 'Load more knowledge bases',
-        importNotAddable: 'The selected knowledge base does not accept imported content; choose another target.',
+        importNotAddable: 'The knowledge base you are viewing does not accept imported content; links will be imported into the target selected above.',
         importUrlsLabel: 'Links (one per line)',
         importUrlsPlaceholder: 'One link per line, e.g. https://example.com/article',
-        importNote: 'This adds content to ima (a write action); the imported links will appear in the selected knowledge base.',
+        importNote: 'This adds content to ima (a write action); imported links are placed in the root of the selected knowledge base.',
         importCancel: 'Cancel',
         importSubmit: 'Import',
         importSubmitting: 'Importing…',
-        importSuccess: 'Import request submitted ({count} links).',
-        importSuccessOne: 'Import request submitted ({count} link).',
+        importSuccess: 'Import request submitted ({count} links) for the root of the target knowledge base.',
+        importSuccessOne: 'Import request submitted ({count} link) for the root of the target knowledge base.',
         importErrEmpty: 'Enter at least one link.',
         importErrLimit: 'You can import at most 10 links at a time ({count} provided).',
         importErrScheme: 'Line {line} is not a valid http/https link.',
@@ -144,6 +145,7 @@ window.__ModuleLoader__.load({
         configReadOnlyNote: 'This DSH composition does not allow saving credentials from the UI; configure them through cordis.patch.yml or environment variables instead.',
       },
       zh: {
+        langCode: 'zh',
         navTitle: 'ima 知识库',
         title: 'ima 知识库',
         subtitle: '浏览、搜索和导入腾讯 ima 知识库中的内容。',
@@ -188,7 +190,7 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: '搜索标题',
         titleSearchLabel: '搜索标题',
         importButton: '导入链接',
-        searchHint: 'ima 搜索只匹配标题，不搜正文（向量/全文检索见 docs/VECTOR-SEARCH.md）。',
+        searchHint: 'ima 搜索只匹配标题，不搜正文；需要按正文查找时，可浏览目录并逐篇打开阅读。',
         searchResultsFor: '搜索“{query}”的结果',
         backToDirectory: '返回目录',
         breadcrumbLabel: '当前位置',
@@ -219,15 +221,15 @@ window.__ModuleLoader__.load({
         importTargetLoading: '正在加载可添加内容的知识库…',
         importTargetEmpty: '没有可添加内容的知识库。',
         importTargetMore: '加载更多知识库',
-        importNotAddable: '当前选中的知识库不在可添加列表中，请选择其他目标知识库。',
+        importNotAddable: '当前浏览的知识库不在可添加列表中，链接将导入上方所选目标知识库。',
         importUrlsLabel: '链接（每行一个）',
         importUrlsPlaceholder: '每行一个链接，例如 https://example.com/article',
-        importNote: '此操作会向 ima 知识库添加内容（写操作），导入的链接将出现在所选知识库中。',
+        importNote: '此操作会向 ima 知识库添加内容（写操作），导入的链接会出现在所选知识库的根目录。',
         importCancel: '取消',
         importSubmit: '导入',
         importSubmitting: '导入中…',
-        importSuccess: '已提交导入请求（{count} 个链接）。',
-        importSuccessOne: '已提交导入请求（{count} 个链接）。',
+        importSuccess: '已提交导入请求（{count} 个链接），链接位于目标知识库根目录。',
+        importSuccessOne: '已提交导入请求（{count} 个链接），链接位于目标知识库根目录。',
         importErrEmpty: '请至少输入一个链接。',
         importErrLimit: '一次最多导入 10 个链接（当前 {count} 个）。',
         importErrScheme: '第 {line} 行不是有效的 http/https 链接。',
@@ -335,9 +337,32 @@ window.__ModuleLoader__.load({
       return data;
     }
 
+    function englishHostError(message) {
+      const m = String(message || '').trim();
+      let hit;
+      if ((hit = m.match(/^未配置 ima 凭证：缺少 (Client ID|API Key)。/))) return `ima credentials are not configured: missing ${hit[1]}. Open Configure and save a Client ID and API key.`;
+      if (/^插件内部错误/.test(m)) return 'Internal plugin error. Please try again; if it persists, check the DSH logs.';
+      if (/^当前 DSH 组合不支持写入凭据存储/.test(m)) return 'This DSH setup does not support saving credentials. Use cordis.patch.yml, environment variables, or ~/.config/ima instead.';
+      if (/^当前 DSH 组合没有可清除/.test(m)) return 'There are no saved credentials to clear.';
+      if (/^保存凭据失败/.test(m)) return 'Failed to save credentials.';
+      if (/^清除凭据失败/.test(m)) return 'Failed to clear credentials.';
+      if ((hit = m.match(/^读取 ima 文件超时（(\d+) 秒）/))) return `Reading the ima file timed out after ${hit[1]} seconds. Please try again.`;
+      if (/^读取 ima 文件失败/.test(m)) return 'Failed to read the ima file. Please try again.';
+      if ((hit = m.match(/^ima 接口错误 (\[[^\]]+\]) ([^：]+)：(.*)$/s))) return `ima API error ${hit[1]} at ${hit[2]}: ${hit[3]}`;
+      if ((hit = m.match(/^ima 接口错误 (\[[^\]]+\]) ([^：]+)$/))) return `ima API error ${hit[1]} at ${hit[2]}.`;
+      if (/^参数错误：/.test(m)) return `Invalid parameter: ${m.replace(/^参数错误：/, '')}`;
+      if ((hit = m.match(/^未知操作：(.*)$/))) return `Unknown action: ${hit[1]}`;
+      if (/^缺少 action 参数/.test(m)) return 'Missing action parameter.';
+      if (/^请求体必须是/.test(m)) return 'Invalid request body.';
+      if (/^不支持的请求方法/.test(m)) return 'Method not allowed.';
+      return message;
+    }
+
     function errorText(err, t) {
       if (err && err.network) return t('networkError');
-      if (err && typeof err.message === 'string' && err.message.trim()) return err.message;
+      if (err && typeof err.message === 'string' && err.message.trim()) {
+        return t('langCode') === 'en' ? englishHostError(err.message) : err.message;
+      }
       return t('requestFailed');
     }
 
@@ -697,23 +722,53 @@ window.__ModuleLoader__.load({
       onCloseRef.current = onClose;
       busyRef.current = busy;
       useEffect(() => {
+        const panel = panelRef.current;
+        const doc = panel && panel.ownerDocument;
+        const previous = doc && doc.activeElement;
+        const focusables = () => {
+          if (!panel) return [];
+          return Array.from(panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+            .filter((el) => !el.disabled && el.getAttribute('aria-hidden') !== 'true');
+        };
         const handleKeyDown = (event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
             if (!busyRef.current && onCloseRef.current) onCloseRef.current();
+            return;
+          }
+          if (event.key !== 'Tab' || !panel) return;
+          const nodes = focusables();
+          if (nodes.length === 0) {
+            event.preventDefault();
+            panel.focus();
+            return;
+          }
+          const active = doc && doc.activeElement;
+          const first = nodes[0];
+          const last = nodes[nodes.length - 1];
+          if (event.shiftKey) {
+            if (active === first || active === panel || !panel.contains(active)) {
+              event.preventDefault();
+              last.focus();
+            }
+          } else if (active === last || !panel.contains(active)) {
+            event.preventDefault();
+            first.focus();
           }
         };
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-      }, []);
-      useEffect(() => {
-        if (panelRef.current && typeof panelRef.current.focus === 'function') {
-          try {
-            panelRef.current.focus();
-          } catch (err) {
-            // Focusing the dialog is best-effort only.
-          }
+        const initial = focusables();
+        if (initial.length > 0) {
+          try { initial[0].focus(); } catch (err) { /* best effort */ }
+        } else if (panel && typeof panel.focus === 'function') {
+          try { panel.focus(); } catch (err) { /* best effort */ }
         }
+        return () => {
+          window.removeEventListener('keydown', handleKeyDown);
+          if (previous && typeof previous.focus === 'function') {
+            try { previous.focus(); } catch (err) { /* best effort */ }
+          }
+        };
       }, []);
       const handleBackdrop = (event) => {
         if (event.target === event.currentTarget && !busy && onClose) onClose();
@@ -1709,13 +1764,19 @@ window.__ModuleLoader__.load({
         setImportOpen(false);
         showBanner('success', tr(t, count === 1 ? 'importSuccessOne' : 'importSuccess', { count }));
         if (selectedKb && String(kbId) === String(selectedKb.id)) {
-          if (search) {
-            performSearch(selectedKb.id, search.query, false, '');
-          } else {
-            loadItems(selectedKb.id, folderId, false, '');
-          }
+          // Imported links land in the knowledge-base root, so show the root (even when importing
+          // from a folder or a search result view) to make the new items visible.
+          const rootCrumb = { id: selectedKb.id, name: selectedKb.name || selectedKb.id || '' };
+          readerSeq.current += 1;
+          searchSeq.current += 1;
+          setReader(null);
+          setSearch(null);
+          setTitleInput('');
+          setPath([rootCrumb]);
+          setFolderId(null);
+          loadItems(selectedKb.id, null, false, '');
         }
-      }, [selectedKb, search, folderId, showBanner, t, performSearch, loadItems]);
+      }, [selectedKb, showBanner, t, loadItems]);
 
       const handleItemClick = useCallback((item) => {
         if (!item) return;

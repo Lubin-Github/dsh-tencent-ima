@@ -51,7 +51,8 @@ Content column (right, flexible):
 - No KB selected: calm placeholder ("选择左侧知识库开始浏览").
 - Selected KB header: name, description, count; action row with a "搜索标题" input
   (Enter or button → `searchKnowledge({ knowledgeBaseId, query })`) and an "导入链接" button.
-  Search hint: ima 搜索只匹配标题，不搜正文（向量/全文检索见 docs/VECTOR-SEARCH.md）。
+  Search hint: ima 搜索只匹配标题，不搜正文；需要按正文查找时，可浏览目录并逐篇打开阅读。
+  (Do not show local docs paths in the UI; the full-text search proposal lives in the repository README/docs.)
 - Breadcrumb from `path` (e.g. project / UI): clicking a crumb navigates to that folder
   (`listKnowledge` with `folderId` for non-root crumbs, none for the root); the last crumb is
   the current location. When in search mode show a "返回目录" control.
@@ -73,9 +74,11 @@ Content column (right, flexible):
   `aria-modal="true"`): target knowledge-base select loaded from `addableKnowledgeBases`
   (default to the currently selected KB when present in the list), textarea for URLs
   (one per line; http/https only; show validation error inline), a short note that this adds
-  content to ima (写操作) and will be visible in the knowledge base, Cancel / "导入" buttons
-  (busy state). On success: close, show a success banner ("已提交导入请求（N 个链接）"), and
-  refresh the current list if the target KB is the selected one.
+  content to ima (写操作) and that links land in the root of the target knowledge base, Cancel /
+  "导入" buttons (busy state). On success: close, show a success banner ("已提交导入请求（N 个链接），链接位于目标知识库根目录。"), and
+  if the target KB is the selected one, switch to the target KB root and refresh that list.
+  The modal traps Tab inside the dialog, focuses the first control on open, and restores focus
+  to the triggering element on close.
 - Banners/toasts: inline `role="status"` / `role="alert"` messages near the top of the content
   column; auto-dismiss success messages after ~4s; errors stay until dismissed/retried.
 
@@ -112,6 +115,9 @@ Shared `ConfigForm` component (`mode: 'dialog' | 'page'`):
 - States: loading, empty, error+retry, busy/disabled, success; no unhandled promise rejections;
   no state updates after unmount (ignore stale responses using a request token/alive flag).
 - No React warnings (keys on lists; controlled inputs).
-- Avoid overly clever abstractions; one file, readable, < ~1400 lines. Comments only where
+- Avoid overly clever abstractions; one file, readable (currently ~2,200 lines). Comments only where
   behavior is non-obvious.
 - The client must never display or log the API key beyond the password input the user typed.
+- Host error messages are Chinese by default; in the English UI, map common error categories
+  (missing credentials, not writable, upstream error, file read, internal error) to English, with
+  the original message as the fallback.

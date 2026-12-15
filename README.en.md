@@ -35,8 +35,8 @@ Once enabled, the DSH Web GUI gets:
   - Browse knowledge bases on the left (search / all); item list with breadcrumb path on the right, folder navigation and back.
   - Title search within the current knowledge base; a hint explains that ima search matches titles/names only.
   - Reader: notes and Markdown rendered as text/source, images previewed via signed URLs, unsupported item types explained.
-  - Import links: a confirmation dialog lets you pick the target knowledge base and paste a URL list, labels the write action, then reports the result and refreshes the current view. The UI does not offer a target-folder picker yet (the `ima_import_urls` agent tool accepts `folder_id`). No delete, rename or knowledge-base creation.
-  - A **Configure** button in the page header opens the credential dialog; onboarding is shown when credentials are missing.
+  - Import links: a confirmation dialog lets you pick the target knowledge base and paste a URL list, labels the write action, then reports the result and opens the target knowledge base root (imported links land in the root). The UI does not offer a target-folder picker yet (the `ima_import_urls` agent tool accepts `folder_id`). No delete, rename or knowledge-base creation.
+  - The status pill in the page header ("Connected" / "Not configured") opens the credential dialog; onboarding with a **Configure** button is shown when credentials are missing.
 - A **configuration section on the Plugins detail page** for `dsh-tencent-ima`: credential source, save/clear credentials and test connection, without editing files.
 - English/Chinese follows the DSH language. Secrets stay on the Host and are never sent back to the browser.
 
@@ -72,7 +72,7 @@ Requirements: a DSH version with Web client plugin support (this plugin uses Hos
 
 ### Recommended: configure in the UI
 
-1. Open **Plugins** → `dsh-tencent-ima` → credential section (or **Configure** on the "ima knowledge base" page).
+1. Open **Plugins** → `dsh-tencent-ima` → credential section (or click the status pill in the header of the "ima knowledge base" page, or **Configure** in the onboarding card).
 2. Enter the **Client ID** and **API Key** issued by the ima developer platform (<https://ima.qq.com/agent-interface>) and save.
 3. Credentials are stored in the DSH credential store (by default `~/.dsh/.credentials.yaml`, `refs:` entries `IMA_CLIENT_ID` / `IMA_API_KEY`). They are never written into the repository or `cordis.patch.yml`, and never echoed back to the browser.
 4. Use **Test connection** to verify. Then open the "ima knowledge base" page to browse and read.
@@ -126,7 +126,7 @@ ima OpenAPI's `search_knowledge` currently matches titles only, and `search_know
 - `ima_import_urls` is the only write action and accepts http/https URLs only; no test data is written to real knowledge bases.
 - Note bodies use `target_content_format: 0` (plain text); Markdown is shown as source.
 - Signed URLs returned by ima (images, Markdown) expire; reopen the item to refresh.
-- Nothing is cached; long notes/files consume context (tools truncate at 8,000 characters; the Web reader caps at 200,000 characters).
+- Nothing is cached; long notes/files consume context (`ima_get_media_info` truncates the inlined `note_content` at 8,000 characters and points to `ima_get_note_content`, which returns the full text; the Web reader caps at 200,000 characters).
 
 ## Development
 
@@ -139,7 +139,7 @@ node --check client.js
 npm test
 ```
 
-`test/service.test.mjs` ships with the repository and runs via `npm test`: it reads `IMA_CLIENT_ID` / `IMA_API_KEY` from the `refs:` section of `~/.dsh/.credentials.yaml` (override the path with `DSH_HOME` or `IMA_TEST_CREDENTIALS`) and fails when credentials are missing. It only exercises read-only endpoints and validation and never writes to real knowledge bases. By default 14 generic checks run; set `IMA_TEST_KB_ID=<a readable knowledge base id>` to add the knowledge-base browsing, search and reading checks (17 checks total; `IMA_TEST_QUERY` overrides the default title query `架构`). `.ref/` holds local development, API probes and temporary scripts; it is **not** published with the repository or npm package (see `.gitignore` and `files`).
+`test/service.test.mjs` ships with the repository and runs via `npm test`: it reads `IMA_CLIENT_ID` / `IMA_API_KEY` from the `refs:` section of `~/.dsh/.credentials.yaml` (override the path with `DSH_HOME` or `IMA_TEST_CREDENTIALS`) and fails when credentials are missing. It only exercises read-only endpoints and validation; the import (write) endpoint is checked only with a non-existent knowledge base id to verify the failure path, so nothing is written to real knowledge bases. By default 14 generic checks run; set `IMA_TEST_KB_ID=<a readable knowledge base id>` to add 3 knowledge-base checks (browse, search, read), 17 checks total (`IMA_TEST_QUERY` overrides the default title query `架构`). `.ref/` holds local development, API probes and temporary scripts; it is **not** published with the repository or npm package (see `.gitignore` and `files`).
 
 Layout:
 
