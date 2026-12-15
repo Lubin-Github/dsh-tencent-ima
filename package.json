@@ -1,0 +1,57 @@
+{
+  "name": "dsh-tencent-ima",
+  "version": "0.2.0",
+  "description": "Tencent ima knowledge base, notes and URL import for DeepSeek Harness: agent tools plus a Web UI with credential configuration.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "test",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "docs/*.md"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "tencent-ima",
+    "ima",
+    "knowledge-base"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/service.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lubin-Github/dsh-tencent-ima.git"
+  },
+  "homepage": "https://github.com/Lubin-Github/dsh-tencent-ima#readme",
+  "bugs": {
+    "url": "https://github.com/Lubin-Github/dsh-tencent-ima/issues"
+  }
+}

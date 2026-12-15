@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="ima knowledge base">
+  <rect x="5" y="7" width="20" height="24" rx="4" fill="#9CC8EA"/>
+  <rect x="10" y="4" width="21" height="25" rx="4" fill="#247BBF"/>
+  <path d="M15 11h11M15 16h11M15 21h7" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="27" cy="27" r="5.2" fill="#FFFFFF" stroke="#247BBF" stroke-width="2"/>
+  <path d="M30.8 30.8L33.6 33.6" stroke="#247BBF" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,23 @@
+# Local development artifacts (reference implementation copies, probes, test caches)
+.ref/
+
+# Never commit credentials or local environment files
+.credentials.yaml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and tooling
+node_modules/
+.npm/
+*.tgz
+*.log
+*.tmp
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

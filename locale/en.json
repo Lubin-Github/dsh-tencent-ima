@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "ima knowledge base",
+    "description": "Searches and reads Tencent ima knowledge bases and notes, and adds web pages or WeChat articles to a knowledge base. Adds 8 ima tools: ima_search_knowledge_base, ima_get_knowledge_base, ima_get_knowledge_list, ima_search_knowledge, ima_get_media_info (notes include their text, truncated after 8,000 characters), ima_get_note_content, ima_get_addable_knowledge_base_list, and ima_import_urls (a write action that adds links). Requires an ima OpenAPI Client ID and API key from https://ima.qq.com/agent-interface, supplied through the plugin's clientId and apiKey config, the DSH credential store (IMA_CLIENT_ID and IMA_API_KEY), the IMA_CLIENT_ID and IMA_API_KEY environment variables, or ~/.config/ima/. The plugin sends requests only to https://ima.qq.com. Enable or disable it in Plugins; turning it off removes the ima tools and keeps saved credentials."
+  }
+}
