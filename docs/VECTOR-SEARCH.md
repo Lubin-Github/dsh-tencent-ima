@@ -1,8 +1,20 @@
-# 向量检索接入：必要性与可行性分析（dsh-tencent-ima v0.2 → v0.3）
+# 向量检索接入：必要性与可行性分析（dsh-tencent-ima v0.3 实施状态与后续规划）
 
-> 日期：2026-12-16 ｜ 范围：只读实测 + 本机原型，**未调用任何 embedding 模型/付费 API**，未改动插件代码。
-> 文中「实测」指本次在本机运行得到的数据；「估算」为按公开价格与数据规模推算，均单独标注。
-> 复现脚本与原始输出保留在作者的本地开发目录 `.ref/vector/`（已加入 `.gitignore`，不随仓库或 npm 包分发）；关键数值与查询样例见下表，复现步骤见文末附录。
+> 日期：2026-12-16 ｜ 分析基于 v0.2 代码、只读实测与本机原型；分析阶段**未调用任何 embedding 模型/付费 API**。v0.3 已按本文结论落地（本地全文 + 心跳同步 + 可选外部 embedding），实现状态见下方「v0.3 实施状态」。
+> 文中「实测」指分析阶段在本机运行得到的数据；「估算」为按公开价格与数据规模推算，均单独标注；embedding 延迟、成本与语义召回增益**待实测**。
+> 复现脚本与原始输出保留在作者的本地开发目录 `.ref/vector/`（已加入 `.gitignore`，不随仓库或 npm 包分发）；关键数值与查询样例见下表，复现步骤见文末附录。v0.3 实现代码位于 `lib/local-index.js`、`lib/indexer.js`、`lib/embedding.js`（不随复现脚本分发）。
+
+## v0.3 实施状态
+
+截至 v0.3.0（本仓库当前版本）：
+
+- **已实施：本地全文检索**。Host 用 Node 内置 `node:sqlite` 建立独立 SQLite 索引（默认 `~/.dsh/ima-index/index.sqlite`，可用 `indexDir` 配置），索引笔记与 Markdown 正文；应用层 CJK bigram + ASCII 词分词、FTS5/BM25（标题 3× 权重）。新增 `ima_search_content`（`mode`: `auto` / `local` / `hybrid`）与 `ima_sync_index` 两个工具（共 10 个），以及 `indexStatus`、`searchContent`、`startSync` 等 action；Web 界面提供「标题 / 全文 / 语义」搜索模式、索引状态栏与「立即同步 / 深度同步 / 重建索引」按钮。无 Key；`local` 模式不产生任何外部请求。
+- **已实施：心跳同步**。`syncEnabled`（默认 `true`）、`syncIntervalMinutes`（5–1440，默认 30）、`deepSyncHours`（0–168，默认 24；`0` = 仅手动）控制 `quick` / `deep` / `rebuild` 三种同步；仅在 DSH 打开时运行，启动时补一次过期同步，遇 ima 限流（`200001`）提前结束并记录 `lastError`，下轮心跳重试。列表 API 没有 `updated_at`，正文编辑靠深度同步发现。
+- **已实施（简化版 v0.3b）：可选外部 embedding**。默认关闭；配置 `embedding.{enabled,baseUrl,model,dimensions,batchSize,timeoutMs}`，Key 存 DSH 凭据存储 `IMA_EMBEDDING_API_KEY`（> 配置 > 环境变量）；调用 OpenAI 兼容 `POST {baseUrl}/embeddings`；向量以 float32 存本机 SQLite，查询时在 Host 内做余弦相似度，并与 BM25 结果按 RRF（k=60）融合；失败或当前向量缺失时自动降级为本地全文（`degraded`）。Base URL 仅允许 `https://` 或本机回环 `http://`。
+- **未实施 / 延后**：远程向量数据库（Qdrant 等）延后到下一阶段；按 KB 排除 embedding（`excludeKbIds`）、标题 API 参与 RRF 融合、`topK` 配置、ANN/量化、PDF/docx/OCR 均未纳入 v0.3。
+- **仍待实测**：真实 embedding Provider 的延迟、费用与限流表现；语义混合检索相对 BM25 的实际召回增益（§2.3 / §3.2 的结论仍基于词法实测与估算）。
+
+实现与接口契约以 [docs/API.md](API.md)、[docs/UI-SPEC.md](UI-SPEC.md) 与 [README.md](../README.md) 为准。
 
 ## 1. 结论摘要
 
@@ -10,11 +22,11 @@
 2. **本地全文索引已能补上关键词缺口，且零依赖、零外发。** 用 `node:sqlite`（Node 内置，Electron 24.21 自带）建 CJK bigram 索引/BM25：23 篇正文 11.2 万字，11 个关键词在项目库内或全库 Top-5 均能命中（`部署`→CI 文档 #1、`抖音`→规划报告 #1、`用户`→需求文档 #1、`架构`→架构文档 A #1 等）；建索引 60 ms 内、查询 0.1–0.2 ms、DB 0.7–1.3 MB。**但 FTS5 自带 trigram 对 2 字中文查询返回 0**，必须应用层切 bigram（详见 §3.1）。
 3. **仅词法检索不够：改写/语义查询确有死角。** 实测 `怎么避免重复造轮子` 的目标文档 规范文档 仅排全库 #9（只共享"重复"；答案原文是"能复用现有封装的，一律先复用"）；`页面为什么很慢` 的目标（发货单文档）仅排 #6（只共享"页面"；原文用"卡顿/渲染慢"）；`怎么保证代码质量` Top-1 是 CI 文档 而非规范文档（#12）。这类同义/改写需要向量或 LLM 语义重排；**向量增益为预估，本次未实测**（本机无 Ollama/本地模型，未调用任何付费 embedding API）。
 4. **有些问题任何检索都解决不了：非文本内容与"根本没上传"。** 34 条记录中 10 条 API 不可读（项目库 4 张 PNG、云平台库 2 个 PDF、ai 1 个 other、个人知识库 2 个 docx + 锁文件）；`kol`、`工作流程`、`界面设计/前端页面风格` 在 23 篇可读正文中 0 次出现，答案大概率在 UI 图片/PDF 或尚未入库。向量模型不会凭空召回不存在的内容。
-5. **推荐：v0.2 保持不变；v0.3 分两阶段。**
-   - **v0.3a（推荐先做）**：本地全文索引（SQLite + FTS5 bigram/BM25，`node:sqlite`，无新依赖）+ 第 9 个工具 `ima_search_content` + UI「标题/全文」开关 + 索引重建按钮。无 Key、无隐私外发，解决绝大多数关键词/2 字中文查询。
-   - **v0.3b（可选增强）**：OpenAI 兼容 embedding 混合检索（BM25 + 向量 RRF，标题 API 命中可选参与）；默认关闭，仅在用户配置 `baseUrl/model/dimensions/key` 后启用；Provider 失败自动降级本地全文。隐私敏感或 KB 很少的用户可以只用 v0.3a。
-   - 不建议：为向量引入独立向量库/重型依赖/常驻服务；也不建议直接把正文批量发给第三方而不做开关与告知。
-6. **成本不是障碍，决策点是隐私与复杂度。** 当前全量 embedding 估算约 9 万–15 万 tokens，免费额度可覆盖或 <0.1 元（按 0.5 元/M）；向量存储 1024 维 float32 约 1.1 MB/279 chunks；查询多 0.15–0.8 s 网络延迟。详见 §5。
+5. **决策与落地：本地全文优先，v0.3 已实施；向量为可选增强；远程向量库延后。**
+   - **已实施（本报告原 v0.3a）**：本地全文索引（SQLite + FTS5 bigram/BM25，`node:sqlite`，无新依赖）+ `ima_search_content` 工具 + 心跳同步（`ima_sync_index` / `indexStatus`）+ UI「标题/全文/语义」开关、索引状态栏与「立即同步 / 深度同步 / 重建索引」按钮。无 Key、无隐私外发，解决绝大多数关键词/2 字中文查询。
+   - **已实施（简化版，原 v0.3b）**：OpenAI 兼容 embedding 混合检索（BM25 + 本地向量 RRF，k=60）；默认关闭，仅在用户配置 `baseUrl/model/key` 后启用；Provider 失败或向量缺失自动降级本地全文。标题 API 命中不参与 RRF 融合（保留为独立「标题」模式）。隐私敏感或 KB 很少的用户可以只用本地全文。
+   - **未实施 / 延后**：不建议为向量引入独立向量库/重型依赖/常驻服务；远程向量数据库（Qdrant 等）延后到下一阶段；也不建议直接把正文批量发给第三方而不做开关与告知。
+6. **成本不是障碍，决策点是隐私与复杂度。** 当前全量 embedding 估算约 9 万–15 万 tokens，免费额度可覆盖或 <0.1 元（按 0.5 元/M）；向量存储 1024 维 float32 约 1.1 MB/279 chunks；查询多 0.15–0.8 s 网络延迟（估算，待实测）。详见 §5。
 
 ## 2. 实测证据
 
@@ -106,38 +118,40 @@
 ### 3.3 LLM 重排 / 直接作答（不新增向量服务）
 - 路径：本地全文 Top-K → 截取片段 → Agent 已有的 `ima_read_media` 读原文 → 归纳回答。
 - 优点：无需 embedding Key/隐私外发（仅走现有对话模型）；能处理同义改写、跨文档综合；当前 23 篇规模完全可行。
-- 代价：多消耗上下文与对话费用（读 3 篇 ≈ 1.5 万–2 万字 ≈ 1–2 万 tokens）；延迟 1–3 s；依赖 Agent 主动读原文，UI 侧仍需要一个全文检索入口。**建议作为 v0.3a 的默认"语义兜底"，而不是先接向量。**
+- 代价：多消耗上下文与对话费用（读 3 篇 ≈ 1.5 万–2 万字 ≈ 1–2 万 tokens）；延迟 1–3 s；依赖 Agent 主动读原文，UI 侧仍需要一个全文检索入口。**v0.3 的落地方式是"全文检索 + 可选外部 embedding（默认关闭）"：未启用 embedding 时，Agent 仍可先本地全文取片段、再读原文归纳，作为零外发的语义兜底。**
 
-### 3.4 混合检索（v0.3b）
-- 本地 BM25 Top-20 + 向量 Top-20（+ 可选标题 API Top 少量）→ **RRF 融合**（`score = Σ 1/(60+rank)`，可按来源加权 1.0/1.0/0.5）→ 按文档去重取最佳 chunk → Top-5 文档 + 片段。
-- 去重/片段：chunk 分数聚合到 `mediaId`；snippet 取命中词上下文 ±60 字；返回 `matchedBy: ['bm25','vector']` 便于解释与调参。
-- 降级：向量失败/超时 → 仅 BM25 并提示"语义检索暂不可用"；无 embedding 配置 → 不显示"语义"选项。
+### 3.4 混合检索（v0.3 已实施：BM25 + 本地向量 RRF）
+- 本地 BM25 Top + 向量 Top → **RRF 融合**（`score = Σ 1/(60+rank)`）→ 按文档去重取最佳 chunk → 每个文档返回 1 条结果（得分最佳 chunk 的片段）。标题 API 不参与 RRF 融合（在 v0.3 中作为独立「标题」模式保留）。
+- 去重/片段：chunk 分数聚合到 `mediaId`；snippet 取命中词周围的有限纯文本窗口；返回 `matchedBy: ['bm25','vector']` 便于解释与调参。
+- 降级：向量失败/超时或当前向量缺失 → 仅 BM25 并返回 `degraded` 原因；界面显示「语义检索暂不可用，已回退为本地全文检索」。无 embedding 配置或未生成当前向量（`embedding.ready` 为 false）→ 不显示「语义」选项。
 
-## 4. 推荐架构（v0.2 已交付 vs v0.3）
+## 4. 架构与落地（v0.2 基线 → v0.3 已实施）
 
-### 4.1 v0.2（已交付，不变）
-- 8 个 `ima_*` 工具 + `/api/dsh-ima` Host 路由（[lib/tools.js](../lib/tools.js)、[lib/route.js](../lib/route.js)、[docs/API.md](API.md)）；Web UI 知识库/内容/阅读/导入与配置（[docs/UI-SPEC.md](UI-SPEC.md)）。搜索仅标题，UI 已提示"ima 搜索只匹配标题，不搜正文（向量/全文检索见 docs/VECTOR-SEARCH.md）"（[docs/UI-SPEC.md](UI-SPEC.md) 第 54 行附近）。
-- 本次不改代码、不加依赖、不改 README/package；v0.2 行为完全保留。
+### 4.1 v0.2 基线（v0.3 保持兼容）
+- 8 个 `ima_*` 工具 + `/api/dsh-ima` Host 路由（[lib/tools.js](../lib/tools.js)、[lib/route.js](../lib/route.js)、[docs/API.md](API.md)）；Web UI 知识库/内容/阅读/导入与配置（[docs/UI-SPEC.md](UI-SPEC.md)）。
+- v0.3 以增量方式加入索引/同步/向量能力：原有 8 个工具、既有路由 action 与数据字段保持不变，旧调用方零影响；新增工具与 action 见 §4.2 / §4.3 与 [docs/API.md](API.md)。v0.3 已更新 README、版本号与测试，并新增 `lib/local-index.js`、`lib/indexer.js`、`lib/embedding.js`。
+- 标题搜索保留为独立模式（「标题」/ `ima_search_knowledge`），UI 继续提示 ima 搜索只匹配标题、不搜正文。
 
-### 4.2 v0.3a：本地全文检索（建议先实施）
-- **索引存储**：独立 SQLite 文件（如 `$DSH_HOME/ima-index/index.sqlite`，实现时确认目录；**不用 `ctx.storageDomain`**——它是 schema 校验的 KV，无 FTS/向量查询能力，且当前仅 json 后端）。用 Node 内置 `node:sqlite`，无需新依赖；启动时打开、关闭时释放。
-- **表**：`docs(media_id PK, kb_id, title, kind, path, content_hash, content_len, fetched_at, index_state)`；`chunks(media_id, ord, text, start, end, token_count, vector BLOB, embed_model, embed_dim)`；`chunks_fts` 为预分词 bigram 文本的 FTS5 虚表（或自建 postings）；`meta(key, value)` 记录 `schema_version/index_model/last_sync_at`。
-- **切块**：目标 500–800 字，实测 600 字 + 120 重叠（约 10%–20%）→ 平均 511 字；按段落/标题/换行/句读回退；chunk 保留 `start/end` 以便回链原文；向量输入建议加标题前缀（如 `【标题】`），BM25 用标题字段加权；`readMedia` 200k 上限足够（现有最长 12,393 字）。
-- **同步/刷新**：列表无 `update_time` → 每次同步列 KB/条目，对 note/md 取正文（note：`get_media_info`+`get_doc_content`；md：签名 URL）→ sha256 与 `docs.content_hash` 比对；变更才重切/重嵌；删除的条目清掉 chunks；图片/PDF/docx 标记 `unsupported` 跳过（UI 可统计"已索引 N 篇 / 跳过 M 项"）。全量实测 28.4 s；并发 ≤2、失败退避（ima 搜索 200001 限流已实证；内容接口 23 篇 0 失败）。首次索引可手动触发（按钮 + 进度），之后按 TTL（如 24 h）或手动刷新；搜索时索引缺失则回退标题检索。
-- **检索**：`ima_search_content({ query, kbId?, limit?=5, mode?: 'fulltext'|'hybrid'|'title' })`；默认检索全 KB 或指定 KB；BM25/FTS Top-20 → 文档级聚合 → 返回 `{items:[{mediaId,kbId,title,kind,path,snippet,score,matchedBy}], mode, indexStatus}`；片段截 ±60 字并高亮命中词（可选）。**新工具为第 9 个，现有 8 个及语义/参数不变。**
-- **UI**：搜索框旁加「标题 / 全文」切换（有 embedding 时加「语义」）；结果行显示片段、来源 KB、匹配方式；顶部/底部显示"已索引 23 篇 · 最后同步时间"与「重建索引」按钮；点击结果复用现有阅读器。配置页新增索引分区（开关、同步状态、重建按钮）；无索引时维持现状并给一句提示。隐私说明：全文索引全部在本机。
-- **Agent 集成**：工具描述明确"标题搜索 vs 正文搜索"差异；Agent 可用 `ima_search_content` 拿 Top-5 片段，必要时 `ima_read_media` 读 1–3 篇原文；回答中给出 KB/文档标题与片段。当前"8 tools + 提示"是 0 成本方案，v0.3a 才真正让 Agent 能按正文找文档。
+### 4.2 v0.3a：本地全文检索与心跳同步（已实施）
+- **索引存储**：独立 SQLite 文件（`$DSH_HOME/ima-index/index.sqlite`，默认 `~/.dsh/ima-index/index.sqlite`，可用 `config.indexDir` 修改；**不用 `ctx.storageDomain`**——它是 schema 校验的 KV，无 FTS/向量查询能力，且当前仅 json 后端）。使用 Node 内置 `node:sqlite`，无需新依赖；启动时打开、关闭时释放；不可用时 `indexStatus.available` 为 `false`，标题搜索/导入/阅读回退可用。
+- **表（设计）**：`docs(media_id PK, kb_id, title, kind, path, content_hash, content_len, fetched_at, index_state)`；`chunks(media_id, ord, text, start, end, token_count, ...)`；`chunks_fts` 为预分词 bigram 文本的 FTS5 虚表；`chunk_vectors` 保存可选的 float32 向量；`meta(key, value)` 记录版本与同步时间。具体列以 `lib/local-index.js` 实现为准。
+- **切块**：目标 500–800 字，实测 600 字 + 120 重叠（约 10%–20%）→ 平均 511 字；按段落/标题/换行/句读回退；chunk 保留 `start/end` 以便回链原文；BM25 用 3× 标题权重；`readMedia` 200k 上限足够（现有最长 12,393 字）。
+- **同步/刷新**：列表无 `update_time`，因此分 `quick` / `deep` / `rebuild` 三种模式（契约见 [docs/API.md](API.md)「Sync modes」与 [README.md](../README.md)）：`quick` 只列目录、增删条目并更新元数据（不重读旧正文）；`deep` 重新读取全部文本正文并按 sha256 比对，变更才重切/重嵌，串行 + 小延迟、遇 `200001` 提前结束；`rebuild` 清空后深度同步。图片/PDF/docx 记为 `skipped`，不重试（只有重建后才再次尝试）；新条目读取失败记为 `error`，后续同步重试。全量拉取实测 28.4 s（23 篇）；心跳默认 30 分钟（`syncIntervalMinutes`），深度同步默认 24 小时（`deepSyncHours`，`0` = 仅手动），启动补同步，仅在 DSH 打开时运行；手动同步后重新计时。
+- **检索**：`ima_search_content`（`query`、可选 `knowledge_base_id`、`limit` 默认 10、`mode`: `auto` / `local` / `hybrid`，默认 `auto`：有当前向量时 `hybrid`，否则 `local`）；返回 `{items:[{knowledgeBaseId, knowledgeBaseName, mediaId, title, type, parentFolderId, path, chunkIndex, snippet, score, matchedBy}], mode, degraded, hint, index}`，每个文档返回最佳 chunk；snippet 为命中词周围的有限纯文本窗口。**新工具为第 9 个（`ima_search_content`）与第 10 个（`ima_sync_index`），现有 8 个及语义/参数不变。**
+- **UI**：搜索框旁「标题 / 全文 / 语义」切换（「语义」仅在 `embedding.ready` 时出现；已索引文档时默认「全文」，否则「标题」）；索引状态栏显示已索引/跳过/片段/上次与下次同步，提供「立即同步 / 深度同步 / 重建索引」按钮并轮询进度；结果行显示片段、匹配方式与文件夹路径，点击复用现有阅读器；配置页新增「本地索引与同步」「向量检索（可选）」分区；无索引时给出空状态与同步引导。隐私说明：全文索引全部在本机，`local` 模式零外发。
+- **Agent 集成**：工具描述明确"标题搜索 vs 正文搜索"差异；Agent 用 `ima_search_content` 拿 Top-K 片段，必要时 `ima_read_media` 读 1–3 篇原文；同步用 `ima_sync_index`，索引状态用 `indexStatus`。
 
-### 4.3 v0.3b：可选向量混合（默认关闭）
-- **配置**（`cordis.patch.yml` 的 `embedding` 段，通过 ConfigForm 写入；Key 只存 DSH 凭据库，如新 ref `IMA_EMBEDDING_API_KEY`，**不进配置文件、不打印**）：`enabled`（默认 false）、`baseUrl`、`model`、`dimensions`（默认 1024）、`apiKeyRef`（或复用凭据记录）、`batchSize`、`timeoutMs`、`topK`。
-- **接入**：OpenAI 兼容 `POST {baseUrl}/embeddings`，`{ model, input: [...] }`；按 Provider 限制分批（DashScope 10/请求、智谱 64/请求；默认取小值 10–16 并允许调大）；失败重试 2–3 次（指数退避），超时/401/429/额度不足均跳过向量、保留 BM25；`meta` 存 `embed_model/embed_dim`，变更则重建向量（文本索引可保留）；批量从 changelog/待嵌 chunks 生成，逐批落库并更新进度。
-- **隐私/安全**：启用前明确告知"笔记/Markdown 正文将发送给 {baseUrl} 进行向量化"；支持按 KB 排除（如 `excludeKbIds`）或"仅本地全文"；只发送选中文本，不发送凭据；日志不记录正文与 Key；`fetch` 只走 HTTPS（本机 Ollama 允许 `http://127.0.0.1`）；不在错误信息中回显 Key。
-- **状态/失败**：UI 显示 Provider 配置状态、最后一次同步/向量化时间、失败原因（脱敏）；索引损坏或 schema 升级时一键重建；ima 侧 200001 时退避并继续用旧索引。
+### 4.3 v0.3b：可选外部 embedding 混合检索（已实施简化版，默认关闭）
+- **配置**（`cordis.patch.yml` 的 `embedding` 段，通过配置页写入；Key 只存 DSH 凭据库，新 ref `IMA_EMBEDDING_API_KEY`，**不进配置文件、不打印**；优先级：DSH 凭据库 > `config.embedding.apiKey`（不推荐）> 环境变量 `IMA_EMBEDDING_API_KEY` / `IMA_EMBEDDING_APIKEY`）：`enabled`（默认 `false`）、`baseUrl`、`model`、`dimensions`（默认 `0`，即使用 Provider 默认维度；可显式设 1024）、`batchSize`（默认 10）、`timeoutMs`（默认 30000）；`apiKey` 仅作不推荐的 fallback。原方案的 `apiKeyRef`、`topK`、`excludeKbIds` 未纳入 v0.3。
+- **接入**：OpenAI 兼容 `POST {baseUrl}/embeddings`（`baseUrl` 已以 `/embeddings` 结尾则直接使用），`{ model, input: [...] }`（`dimensions` > 0 时附带），Key 通过 `Authorization: Bearer` 发送；按 `batchSize` 分批（默认 10，兼容 DashScope 10 行/请求；智谱 64 行可调大）；请求超时/401/429/额度不足或返回格式异常 → 本轮向量化失败或跳过、保留 BM25，`hybrid` 查询自动降级本地全文并返回 `degraded`；向量按 `baseUrl | model | dimensions` 标记，变更后旧向量失效，下次同步从已存正文重嵌而无需重新拉取 ima。
+- **隐私/安全**：配置页在启用时明示"笔记/Markdown 的 chunk 文本（标题 + 片段，按 `batchSize` 分批）将发送给 {baseUrl} 进行向量化"；仅发送 chunk 文本与查询文本，不发送 ima 凭据；日志与错误信息不记录正文与 Key；`baseUrl` 只允许 `https://` 或本机回环 `http://`（`localhost` / `127.0.0.1` / `[::1]`）。按 KB 排除（`excludeKbIds`）与"仅本机全文 + 对话模型归纳"作为可选路线保留，未在 v0.3 实现。
+- **状态/失败**：UI 与 `indexStatus` 显示 Provider 配置状态、Key 来源/脱敏、当前向量数/总数、`ready`、最后一次同步/向量化时间与脱敏失败原因；修改配置或索引损坏时可「重建索引」；ima 侧 `200001` 时退避并继续用旧索引。
 
 ### 4.4 兼容性与边界
-- 新增能力为**可选增量**：不改现有 8 工具、路由 action、数据字段；新增工具/action（如 `searchContent`、`syncIndex`、`indexStatus`）与 UI 开关；旧调用方零影响。
+- 新增能力为**可选增量**：不改现有 8 工具、路由 action、数据字段；v0.3 新增工具 `ima_search_content`、`ima_sync_index`，新增 action：`indexStatus`、`saveSettings`、`saveEmbeddingKey`、`clearEmbeddingKey`、`testEmbedding`、`startSync`、`searchContent`（契约见 [docs/API.md](API.md)）；旧调用方零影响。
 - 无新 npm 依赖：`node:sqlite`（Node 22.23/24.21 均可用；Electron 24.21 实测通过，注意仅实验性警告）、`fetch`、`node:crypto`、`node:fs`。
-- 非文本（PDF/docx/图片/OCR）不在本方案内：ima API 不返回正文；若要支持，需要 PDF 解析/OCR/vision，属于独立项目，且 `kol`/UI 风格这类内容可能仅存在于图片，需先确认是否值得。
+- 非文本（PDF/docx/图片/OCR）不在本方案内：ima API 不返回正文；v0.3 只把非文本记为 `skipped`，不做解析/OCR/vision。`kol`/UI 风格这类内容可能仅存在于图片，是否值得单独做解析属于后续决策。
+- 远程向量数据库（Qdrant 等）不在 v0.3 范围内，延后到下一阶段；v0.3 的向量仅存本机 SQLite，查询为 Host 内暴力余弦（万级 chunk 以上再考虑 ANN/量化）。
 
 ## 5. 成本、性能与风险小结
 
@@ -145,23 +159,33 @@
 |---|---|---|
 | 本地索引构建 | tokenize 12 ms + FTS 13 ms + BM25 12 ms（实测） | 约 1–2 s（估算） |
 | 索引磁盘 | 全文 DB 0.7–1.3 MB + 向量 1.14 MB（F32）/0.29 MB（int8） | 全文约 7–13 MB + 向量 41 MB（F32）/10 MB（int8） |
-| 全量 embedding | 约 9 万–15 万 tokens（估算）→ 免费或 0.05–0.08 元 | 约 900 万–1500 万 tokens → 4.5–7.5 元（0.5 元/M） |
-| 查询延迟 | BM25 0.1–0.2 ms（实测）；向量检索 + 0.15–0.8 s 网络（估算） | 本地向量暴力约 10–30 ms；建议 ANN/量化 |
-| 首次同步 | 28.4 s（实测拉取）+ 向量化 2–10 s（估算） | 数分钟（并发 2 + 退避） |
-| 外部依赖/风险 | 无（v0.3a）/ 1 个 Provider + Key（v0.3b） | Provider 限流/配额/可用性；数据外发合规 |
+| 全量 embedding | 约 9 万–15 万 tokens（估算）→ 免费或 0.05–0.08 元（**待实测**） | 约 900 万–1500 万 tokens → 4.5–7.5 元（0.5 元/M；待实测） |
+| 查询延迟 | BM25 0.1–0.2 ms（实测）；向量检索 + 0.15–0.8 s 网络（估算，**待实测**） | 本地向量暴力约 10–30 ms；建议 ANN/量化 |
+| 首次同步 | 28.4 s（实测拉取）+ 向量化 2–10 s（估算，**待实测**） | 数分钟（串行 + 小延迟/退避） |
+| 外部依赖/风险 | 无（仅本地全文）/ 1 个 Provider + Key（启用 embedding 时） | Provider 限流/配额/可用性；数据外发合规 |
 
-- 主要风险与缓解：Provider 不可用 → BM25 降级；超时 → 查询 1.5 s 超时后回退；Key 泄漏 → 仅存凭据库、不日志；正文外发 → 默认关闭 + 逐 KB 排除 + 明示；索引过期 → `last_sync_at` 提示 + TTL；内容变化无时间戳 → hash 比对；ima 限流 → 并发 ≤2 + 退避；模型/维度变更 → 版本化重建；sqlite 实验性 → 封装访问、失败时回退标题搜索。
+- v0.3 已按上述机制实现（本地全文 + 心跳同步 + 可选 embedding）；表中 embedding 相关延迟、成本与语义召回增益仍为估算，**待实测**。
+- 主要风险与缓解（v0.3 实际做法）：Provider 不可用 → 本地全文/BM25 降级并返回 `degraded`；查询 embedding 失败或超时（`embedding.timeoutMs`，默认 30 s）→ 回退本地全文；Key 泄漏 → 仅存凭据库或环境变量、不打印/不回显；正文外发 → 默认关闭 + 启用时明示（按 KB 排除 `excludeKbIds` 未实现，作为后续可选需求）；索引过期 → `indexStatus` 展示 `lastSyncAt`/`nextSyncAt` 与计数；内容变化无时间戳 → deep 同步按 hash 比对；ima 限流 → 同步串行 + 小延迟、遇 `200001` 提前结束并等下轮心跳；模型/维度/Base URL 变更 → 向量按 `baseUrl | model | dimensions` 标记，旧向量失效后从已存正文重嵌；sqlite 实验性 → 封装访问、不可用时 `available: false`，标题搜索/导入/阅读仍可用。
 - 明确不解决：非文本内容（10 项不可读）、正文未提及的信息（`kol`/UI 风格等）、ima 侧权限/共享模型问题。
 
-## 6. 需要你决定的事项
+## 6. 决策记录与待定事项
 
-1. **是否实施 v0.3a 本地全文**（建议：是）。不新增 Key、不外发正文；预计新增 `ima_search_content` + UI 开关 + 索引同步，改动集中在 service/route/tools/client。
-2. **是否启用 v0.3b 向量及 Provider 选择**：SiliconFlow `BAAI/bge-m3`（免费、1024 维、8K）；阿里云 DashScope `text-embedding-v4`（0.5 元/M、1024 默认、90 天 1M 免费、10 行/请求）；智谱 `Embedding-3`（0.5 元/M、2048 默认、建议设 1024）；或本机 Ollama（需安装，离线，但需下载模型）。请给出 `baseUrl` / `model` / `dimensions` / 独立 Key（或确认复用哪条凭据）。
-3. **隐私边界**：是否接受把笔记/Markdown 正文发给所选 Provider？是否需要按 KB 排除、或"仅本机全文 + 对话模型 LLM 归纳"的零外发方案？
-4. **现有 DSH 对话 Provider 是否可用于 embedding**：当前配置有两条对话用途的 chat 路由，是否开放 `/embeddings` 未验证且不应擅自用于付费 embedding；DeepSeek 官方 API 文档目前未列出 embedding 端点。若你有可用的 OpenAI 兼容 embedding 端点，请提供信息；本次未做任何付费调用。
-5. **非文本内容是否纳入范围**：项目库的 4 张 UI PNG、云平台库的 2 个 PDF、个人知识库的 2 个 docx（以及 `kol`/UI 风格等 0 命中主题）——是否需要后续单独做解析/OCR/图片理解？还是先接受"文本可搜"的边界。
-6. **索引位置与保留策略**：接受在 DSH 数据目录下保存一个本地 SQLite（当前约 2–3 MB）吗？是否需要在 UI 提供"清理索引/重建索引"？
-7. **默认行为**：v0.3 搜索默认「标题」还是「全文」？是否保留 ima 标题搜索作为独立选项（受 200001 限流，建议仅作可选、低频）？
+**已确认（v0.3 已落地）**：
+
+1. **本地全文优先**：v0.3 已实施本地全文索引 + 心跳同步（`quick` / `deep` / `rebuild`）+ `ima_search_content` / `ima_sync_index` 工具 + UI「标题 / 全文 / 语义」与索引状态栏；无 Key、正文不外发。
+2. **向量为可选增强，用户自行配置**：v0.3 已实施 OpenAI 兼容外部 embedding 混合检索，默认关闭；向量存本机 SQLite；Key 由用户保存到 DSH 凭据库 `IMA_EMBEDDING_API_KEY`（或环境变量）。是否启用、选哪家 Provider 由用户决定，并非插件默认行为。
+3. **远程向量数据库延后**：Qdrant 等远程向量库不在 v0.3 范围内，延后到下一阶段评估。
+4. **隐私边界**：默认（不启用 embedding）只有 ima 请求；启用 embedding 后仅把笔记/Markdown 的 chunk 文本与查询文本发送到用户配置的 Base URL；配置页启用时明示。按 KB 排除（`excludeKbIds`）未实现，作为后续可选需求。
+5. **索引位置与保留**：默认 `~/.dsh/ima-index/`（可用 `indexDir` 修改）；UI 提供「立即同步 / 深度同步 / 重建索引」（清空后深度同步）。
+6. **默认行为**：UI 在已索引文档时默认「全文」，否则「标题」；标题搜索作为独立模式保留（低频、受 `200001` 限流）；Agent 工具 `ima_search_content` 默认 `mode: auto`（有当前向量走 hybrid，否则 local）。
+
+**仍需决定 / 待验证**：
+
+1. **embedding Provider、模型与密钥**：SiliconFlow `BAAI/bge-m3`（1024 维）、阿里云 DashScope `text-embedding-v4`、智谱 `Embedding-3`（建议显式 1024）或本机 Ollama（需安装并下载模型）——由用户按隐私/成本/可用性选择；真实延迟、费用与限流表现**待实测**。
+2. **非文本内容是否纳入范围**：项目库的 4 张 UI PNG、云平台库的 2 个 PDF、个人知识库的 2 个 docx（以及 `kol`/UI 风格等 0 命中主题）——是否需要后续单独做解析/OCR/图片理解，还是先接受"仅文本可搜"的边界。
+3. **远程向量数据库选型（下一阶段）**：是否真的需要 Qdrant 等独立向量库、部署形态与触发规模（当前 23 篇 / 279 chunks 用本机暴力余弦足够；万级 chunk 以上再评估 ANN/量化或远程库）。
+4. **现有 DSH 对话 Provider 是否可用于 embedding**：对话用途的 chat 路由是否开放 `/embeddings` 未验证，且不应擅自用于付费 embedding；v0.3 要求用户显式配置独立的 `baseUrl` / `model` / Key（或选择本机 Ollama）。
+5. **可选增强项**：按 KB 排除 embedding、标题 API 参与 RRF 融合、ANN/量化、非文本解析——均未在 v0.3 实现，是否排入下一阶段待定。
 
 ---
 
@@ -172,4 +196,5 @@
 1. 从 DSH 凭据库读取凭据，只读拉取全部知识库与内容到本地缓存（不打印凭据）；
 2. 记录 API 标题检索基线与限流表现（慢速执行，约 4 分钟）；
 3. 按 600 字 / 120 字重叠切块，应用层 CJK bigram 分词，写入 `node:sqlite` 的 FTS5 表并用 BM25 打分（查询集见 §2.3 表格）；
-4. 对比 API 标题检索与本地全文检索的 Top-5 命中与排序。
+4. 对比 API 标题检索与本地全文检索的 Top-5 命中与排序；
+5. v0.3 起可用 [docs/API.md](API.md) 中的 `indexStatus` / `startSync` / `searchContent` action 或 `ima_search_content` / `ima_sync_index` 工具复现本地索引与同步行为（需要可用的 ima 凭据；embedding 部分需自备 Provider 或本机 Ollama）。

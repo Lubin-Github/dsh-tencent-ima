@@ -1,4 +1,4 @@
-# dsh-ima Web Client UI spec (v0.2)
+# dsh-ima Web Client UI spec (v0.3)
 
 Package: `dsh-tencent-ima` · Client module id: `dsh-tencent-ima` · single file `client.js`
 (plain JS, no build). Follow `docs/API.md` for the Host contract. For reference, the `sticky-notes` example plugin in a DSH workspace shows slots, theme
@@ -48,11 +48,69 @@ Knowledge-base column (left, ~280–320px, responsive stacking under 900px):
 - "加载更多" when `isEnd === false`.
 
 Content column (right, flexible):
-- No KB selected: calm placeholder ("选择左侧知识库开始浏览").
-- Selected KB header: name, description, count; action row with a "搜索标题" input
-  (Enter or button → `searchKnowledge({ knowledgeBaseId, query })`) and an "导入链接" button.
-  Search hint: ima 搜索只匹配标题，不搜正文；需要按正文查找时，可浏览目录并逐篇打开阅读。
-  (Do not show local docs paths in the UI; the full-text search proposal lives in the repository README/docs.)
+- No KB selected: calm placeholder ("选择左侧知识库开始浏览"). The index bar and its sync
+  buttons stay visible below the placeholder so an empty or stale index can be filled without
+  selecting a knowledge base first.
+- Selected KB header: name, description, count; action row with an "导入链接" button, a
+  search-mode segmented control (`标题` / `全文`, plus `语义` only when `index.embedding.ready`
+  is true), and the search input (Enter or button triggers the search for the active mode).
+  Default mode: `全文` when `index.docs.indexed > 0`, otherwise `标题`. Switching modes clears
+  the query/results and updates the hint:
+  - `标题`: `searchKnowledge({ knowledgeBaseId, query })` — ima API, matches titles only.
+    Hint: ima 搜索只匹配标题，不搜正文；需要按正文查找时切换到“全文”。
+  - `全文`: `searchContent({ knowledgeBaseId, query, limit: 30, mode: 'local' })` — local index,
+    searches note/markdown bodies (and titles). Hint: 在本地索引中检索笔记与 Markdown 正文；
+    不会把内容发送给 ima 或外部服务。
+  - `语义`: `searchContent({ knowledgeBaseId, query, limit: 30, mode: 'hybrid' })` — local BM25
+    + embedding vectors stored locally. Hint: 全文关键词 + 语义向量混合检索；需要先在配置页
+    启用向量模型并同步索引。Only offered when `index.embedding.ready === true`.
+  (Do not show local docs paths in the UI; repository docs are not user-facing.)
+
+### Index bar, sync controls and full-text results (v0.3)
+
+- The page fetches `indexStatus` on mount and whenever the KB view is refreshed or a sync
+  finishes. It does not require ima credentials.
+- Index bar in the content column (above the item list, compact, one or two lines):
+  - Normal: `本地索引：已索引 N 篇 · 跳过 M 项 · K 片段 · 上次同步 <time>`; when
+    `nextSyncAt != null` also `下次同步 <time>` (both formatted in local time; a never-synced
+    timestamp shows `从未` / `Never`; an unparseable `nextSyncAt` shows `—`). A partial sync
+    (`lastError` starting with `同步完成，但有`) is shown in neutral text, not error color.
+  - `available === false`: warning `本地索引不可用：<index.error>`; sync buttons disabled;
+    full-text mode shows an explanatory empty state (title search still works).
+  - `running === true`: `正在同步（快速/深度）…` and all sync buttons disabled.
+  - Buttons: `立即同步` (`startSync { mode: 'quick' }`), `深度同步` (`startSync { mode: 'deep' }`
+    with an always-visible helper line explaining it re-reads all bodies to detect edits — not
+    only a `title` tooltip), `重建索引` (`startSync { mode: 'deep', rebuild: true }`) with an
+    inline confirmation step (rebuild empties the local index first; the rebuild button carries
+    `aria-controls` pointing at the confirmation panel's `id`). All disabled while
+    busy/unavailable; these buttons work even when automatic sync is off.
+  - While `running`, poll `indexStatus` about every 1.2 s. When it turns false: refresh the
+    index bar; if `lastError` matches `^同步完成，但有` show a warning-style completion banner
+    with the failed count, otherwise if `lastError` is non-empty show an error notice, otherwise
+    show a success banner (`索引同步完成：已索引 N 篇 / K 片段`). If the active view is a
+    full-text/语义 search with a query, re-run it automatically after resolving the effective
+    mode (`语义` needs `embedding.ready === true`; if vectors are gone — e.g. a rebuild before
+    embedding — fall back to the default mode and update the segmented control instead of
+    leaving `语义` selected); if browsing a folder, refresh the list.
+  - Empty index in `全文`/`语义` mode: friendly empty state ("本地索引尚未建立…") with a
+    `立即同步` button; do not show a raw error or an agent tool name. Show `hint` from
+    `searchContent` if present (`本地索引为空：请先同步索引。`).
+  - `degraded` from `searchContent`: non-blocking (warning) banner above the results; the Host
+    supplies a Chinese reason (embedding disabled / no vectors yet / embedding request failed),
+    which must be translated in the English UI.
+  - Result count cap: full-text/语义 search returns at most 30 items (`limit: 30`); `total` is
+    the number of returned items, not the total number of matches. When results are shown,
+    disclose the cap in a short helper line.
+- Full-text / 语义 result rows: type icon + title + type label, a small `matchedBy` badge
+  (`全文` for bm25, `语义` for vector, `全文+语义` for both), the `snippet` (plain text,
+  pre-wrap, ~2–4 lines, no HTML), and the folder `path` when non-empty. Clicking opens the
+  reader via `readMedia` (results may live in folders); `返回` restores the result list.
+  Results are scoped to the selected knowledge base (the agent tool can search all KBs).
+- Import success: the Host queues a quick sync after a successful import when `syncEnabled` is
+  true (if a sync is already running, the Host runs the queued quick sync about 0.5 s after the
+  current one ends). The UI must not call `startSync` again; it polls `indexStatus` shortly
+  after (e.g. ~1.2 s and ~3.6 s) so the queued sync appears in the index bar and its completion
+  banner is shown. A short note may say the new links will be indexed shortly.
 - Breadcrumb from `path` (e.g. project / UI): clicking a crumb navigates to that folder
   (`listKnowledge` with `folderId` for non-root crumbs, none for the root); the last crumb is
   the current location. When in search mode show a "返回目录" control.
@@ -85,7 +143,47 @@ Content column (right, flexible):
 ## Configuration dialog + ConfigPanel
 
 Shared `ConfigForm` component (`mode: 'dialog' | 'page'`):
-- Fetches `status` on mount (and when opened).
+- Fetches `status` and `indexStatus` on mount (and when opened). Keep the existing credential
+  section; add the two sections below (v0.3). Saving any setting section must not disturb
+  unsaved/typed credential inputs if possible (or clearly state what is saved).
+- **本地索引与同步** section:
+  - Toggle "开启自动同步" (`syncEnabled`), number inputs: "同步间隔（分钟）" 5–1440,
+    "深度同步间隔（小时）" 0–168 (0 = 仅手动), with helper copy: quick sync lists items and
+    indexes new/deleted/metadata-changed docs; deep sync re-fetches every body to detect edits;
+    heartbeat only runs while DSH is open; the index lives locally in `index.dir` (show it);
+    nothing is sent externally by the local index.
+  - Status summary: indexed/skipped/error counts, chunks, last sync time, next sync time,
+    last error if any (partial `同步完成，但有…` shown as neutral/warning, not error); a compact
+    `立即同步` button is present here as well (`startSync { mode: 'quick' }`), disabled while
+    busy/unavailable/running; while a sync runs, poll `indexStatus` about every 1.2 s so the
+    counts, buttons and progress label stay current. Progress and outcome follow the same
+    partial-vs-fatal `lastError` rules as the main page.
+  - Save button calls `saveSettings` with these fields. After success show "已保存，插件正在
+    重新加载…", then re-fetch `status` + `indexStatus` with retries (~1.2 s apart, up to ~6 s)
+    and show the refreshed state.
+- **向量检索（可选）** section:
+  - Toggle "启用向量检索（embedding）" (`embedding.enabled`); inputs: Base URL, 模型,
+    维度（0 = 使用服务默认）, 批量大小（1–64）; optional 超时（毫秒，1000–120000）may be an
+    advanced input. Placeholder examples mention OpenAI-compatible endpoints such as
+    `https://api.siliconflow.cn/v1` + `BAAI/bge-m3`, DashScope `text-embedding-v4`, or local
+    Ollama `http://127.0.0.1:11434/v1`.
+  - API Key: password input (never prefilled; placeholder says configured/leave blank), with
+    "保存密钥" (`saveEmbeddingKey`) and "清除密钥" (`clearEmbeddingKey`, inline confirm when
+    stored) controls, independent from the settings save; show key status/source and masked
+    preview when available. The key is never displayed again.
+  - "测试向量模型" button calls `testEmbedding` (works even when disabled) and shows
+    "向量模型可用（N ms，D 维）" or the sanitized error.
+  - Status: vectors current/total, ready state; when enabled but vectors are missing, show
+    "保存后点击“立即同步”生成向量" (the section's own `立即同步` button or the main page bar).
+  - Privacy copy (required, visible when enabling): when enabled, note/markdown chunk text and
+    full-text/semantic **search queries** are sent to the configured Base URL for vectorization;
+    vectors are stored locally; local full-text search works without any key or external
+    service; nothing is sent to a remote vector database in this version. The semantic-mode hint
+    on the main page also mentions that the search query is sent to the embedding Base URL.
+    Link to the embedding provider docs is optional; do not link local repository docs.
+  - Save button calls `saveSettings` with `embedding` non-secret fields; same reload handling
+    as above. Validation errors from the Host are shown verbatim (mapped in English).
+- Existing credential section remains unchanged.
 - Status summary: configured / not configured; per-field source label:
   `credentials` → "DSH 凭据存储", `config` → "cordis.patch.yml", `env` → "环境变量",
   `file` → "~/.config/ima". If `fields.clientId.masked` exists show it as a hint.
@@ -93,7 +191,9 @@ Shared `ConfigForm` component (`mode: 'dialog' | 'page'`):
   already configured, show helper "已配置，留空保持不变"; placeholders never contain secrets.
   Save submits only non-empty trimmed fields via `saveCredentials`; disabled when both empty,
   while busy, or when `writable` is false. Success message "已保存到 DSH 凭据存储"; refresh
-  status from the returned `status`.
+  status from the returned `status`. If the response has `syncScheduled: true`, poll
+  `indexStatus` shortly after (~1.4 s and ~3.6 s) so the auto-started first sync and its
+  completion banner are visible (the Host starts it ~0.8 s after saving).
 - Buttons: "保存", "测试连接" (calls `testConnection`; shows "连接正常（N ms）" or the error),
   "清除已保存凭据" only when any field source is `credentials` (requires inline confirm step,
   then `clearCredentials`; refresh status). All buttons disabled while busy; show busy label.

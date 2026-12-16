@@ -10,6 +10,10 @@ window.__ModuleLoader__.load({
     const KB_PAGE_SIZE = 20;
     const ITEM_PAGE_SIZE = 20;
     const MAX_IMPORT_URLS = 10;
+    const CONTENT_SEARCH_LIMIT = 30;
+    const SYNC_POLL_MS = 1200;
+    const SETTINGS_RELOAD_DELAY_MS = 1200;
+    const SETTINGS_RELOAD_ATTEMPTS = 4;
 
     const dictionaries = {
       en: {
@@ -58,13 +62,69 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: 'Search titles',
         titleSearchLabel: 'Search titles',
         importButton: 'Import links',
-        searchHint: 'ima search matches titles only, not note bodies. To find content by text, browse the folders and open items in the reader.',
+        searchHint: 'ima search matches titles only, not note bodies. Switch to Full text to search content.',
         searchResultsFor: 'Results for “{query}”',
+        searchLimitNote: 'Showing up to {limit} results.',
         backToDirectory: 'Back to directory',
         breadcrumbLabel: 'Current location',
         folderEmpty: 'This folder is empty.',
         searchEmpty: 'No items matched your search.',
         searchEmptyHint: 'ima search matches titles only; try a different keyword.',
+        modeLabel: 'Search mode',
+        modeTitle: 'Title',
+        modeContent: 'Full text',
+        modeSemantic: 'Semantic',
+        contentSearchPlaceholder: 'Search note and Markdown content',
+        contentSearchLabel: 'Search full text',
+        semanticSearchPlaceholder: 'Search by meaning and keywords',
+        semanticSearchLabel: 'Semantic search',
+        hintContentSearch: 'Search note and Markdown body text in the local index; nothing is sent to ima or external services.',
+        hintSemanticSearch: 'Hybrid keyword + semantic vector search; enable an embedding model in Configure and sync the index first. Your search query is sent to the configured embedding Base URL.',
+        searchEmptyContent: 'The local index has no content yet.',
+        searchEmptyContentHint: 'Sync the index to search note and Markdown bodies.',
+        searchEmptyNoMatch: 'No content matched your search.',
+        searchEmptyNoMatchHint: 'Try a different keyword, or switch to Title search.',
+        searchEmptyUnavailableTitle: 'Full-text search is unavailable',
+        searchEmptyUnavailableHint: 'The local index is unavailable. Title search and reading still work.',
+        searchEmptyIndexHint: 'Sync the index, then search note and Markdown bodies here.',
+        switchToTitleSearch: 'Switch to title search',
+        degradedBanner: 'Semantic search is unavailable; fell back to local full-text search: {reason}',
+        degradedNoReason: 'Semantic search is unavailable; fell back to local full-text search.',
+        matchedFullText: 'Full text',
+        matchedSemantic: 'Semantic',
+        matchedBoth: 'Full text + semantic',
+        matchedByLabel: 'Matched by: {match}',
+        folderPathLabel: 'Folder path: {path}',
+        snippetLabel: 'Matched excerpt',
+        openResultAria: 'Open “{title}” in the reader',
+        indexTitle: 'Local index',
+        indexLoading: 'Loading index status…',
+        indexStatusError: 'Could not load the local index status: {error}',
+        indexSummary: 'Local index: {indexed} indexed · {skipped} skipped · {chunks} chunks · last sync {lastSync}',
+        indexNextSync: 'next sync {next}',
+        indexRunning: 'Syncing ({mode})…',
+        indexRunningLabel: 'Index sync in progress',
+        indexUnavailableGeneric: 'The local index is unavailable. Title search and reading still work.',
+        indexUnavailable: 'Local index unavailable: {error}',
+        syncModeQuick: 'quick sync',
+        syncModeDeep: 'deep sync',
+        syncNow: 'Sync now',
+        syncDeep: 'Deep sync',
+        syncRebuild: 'Rebuild index',
+        syncDeepHelper: 'Deep sync re-reads all document bodies.',
+        rebuildHelper: 'Rebuild clears the local index and re-reads every document.',
+        indexButtonsHelper: 'Deep sync re-reads all bodies to detect edits; Rebuild clears the local index first.',
+        rebuildConfirm: 'Rebuild the local index? It will be cleared and rebuilt from scratch.',
+        rebuildConfirmYes: 'Rebuild',
+        syncStarted: 'Index sync started ({mode}).',
+        syncAlreadyRunning: 'A sync is already running.',
+        syncCompleteBanner: 'Index sync complete: {indexed} documents indexed, {chunks} chunks.',
+        syncCompleteBannerErrors: 'Index sync complete: {indexed} documents indexed, {chunks} chunks, {errors} failed.',
+        syncFailedBanner: 'Index sync failed: {error}',
+        syncFailedUnknown: 'Index sync failed; check the DSH logs for details.',
+        syncStartFailed: 'Could not start the index sync: {error}',
+        timeNever: 'Never',
+        timeUnscheduled: 'Not scheduled',
         typeFolder: 'Folder',
         typeNote: 'Note',
         typeMarkdown: 'Markdown',
@@ -142,6 +202,81 @@ window.__ModuleLoader__.load({
         configWhereLink: 'ima Open Platform',
         configStorageNote: 'Credentials are saved in the DSH credential store, never in the repository or config file; the API Key is never shown again.',
         configPrecedence: 'Precedence: DSH credential store > cordis.patch.yml > environment variables > ~/.config/ima.',
+        cfgCredentialsSection: 'ima credentials',
+        cfgSyncSection: 'Local index and sync',
+        cfgSyncFormLabel: 'Index and sync settings',
+        cfgSyncEnabled: 'Enable automatic sync',
+        cfgSyncEnabledHint: 'While DSH is open, a lightweight heartbeat syncs new, deleted, and metadata-changed entries; deep sync re-reads every document body. The heartbeat runs only while DSH is open, and the index is stored locally.',
+        cfgSyncInterval: 'Sync interval (minutes)',
+        cfgSyncIntervalHint: '5–1440 minutes.',
+        cfgSyncNow: 'Sync now',
+        cfgSyncing: 'Syncing…',
+        cfgSyncStarted: 'Index sync started.',
+        cfgDeepInterval: 'Deep sync interval (hours)',
+        cfgDeepIntervalHint: '0–168 hours; 0 means manual deep sync only.',
+        cfgIndexDir: 'Index location: {dir}',
+        cfgIndexStatsLabel: 'Index status',
+        cfgIndexStats: 'Indexed {indexed} documents · Skipped {skipped} · Failed {errors} · Chunks {chunks}',
+        cfgIndexLastSyncLabel: 'Last sync',
+        cfgIndexNextSyncLabel: 'Next sync',
+        cfgNextSyncOff: 'Automatic sync is off',
+        cfgIndexLastErrorLabel: 'Last sync error',
+        cfgSaveSync: 'Save index settings',
+        cfgSyncSaved: 'Index and sync settings saved.',
+        cfgEmbeddingSection: 'Vector search (optional)',
+        cfgEmbeddingFormLabel: 'Vector search settings',
+        cfgEmbeddingEnabled: 'Enable vector search (embedding)',
+        cfgEmbeddingBaseUrl: 'Base URL',
+        cfgEmbeddingBaseUrlPlaceholder: 'https://api.siliconflow.cn/v1',
+        cfgEmbeddingBaseUrlExample: 'Examples: SiliconFlow https://api.siliconflow.cn/v1 (BAAI/bge-m3); DashScope https://dashscope.aliyuncs.com/compatible-mode/v1 (text-embedding-v4); Ollama http://127.0.0.1:11434/v1. Use https, or http only for a loopback address.',
+        cfgEmbeddingModel: 'Model',
+        cfgEmbeddingModelPlaceholder: 'e.g. BAAI/bge-m3',
+        cfgEmbeddingDimensions: 'Dimensions',
+        cfgEmbeddingDimensionsHint: '0 uses the provider default; set a positive value to match the model output.',
+        cfgEmbeddingBatchSize: 'Batch size',
+        cfgEmbeddingBatchSizeHint: '1–64 chunks per request.',
+        cfgEmbeddingTimeout: 'Timeout (ms)',
+        cfgEmbeddingTimeoutHint: '1000–120000 ms.',
+        cfgSaveEmbedding: 'Save vector search settings',
+        cfgEmbeddingSaved: 'Vector search settings saved.',
+        cfgEmbeddingTestHint: 'The test uses the saved settings and key; save changes first.',
+        cfgEmbeddingKeyLabel: 'Embedding API Key',
+        cfgEmbeddingKeyPlaceholder: 'Enter API key (never shown again)',
+        cfgEmbeddingKeyPlaceholderConfigured: 'Saved; leave blank to keep it',
+        cfgKeyStatusConfigured: 'API Key configured · source: {source} · masked: {masked}',
+        cfgKeyNotConfigured: 'No embedding API key saved yet.',
+        cfgSaveKey: 'Save key',
+        cfgSavingKey: 'Saving key…',
+        cfgClearKey: 'Clear key',
+        cfgClearingKey: 'Clearing key…',
+        cfgKeyClearConfirm: 'Clear the saved embedding API key?',
+        cfgKeyClearConfirmYes: 'Clear key',
+        cfgKeySaved: 'Embedding API key saved.',
+        cfgKeyCleared: 'Embedding API key cleared.',
+        cfgKeyEmpty: 'Enter an embedding API key.',
+        cfgSaveKeyError: 'Could not save the embedding API key.',
+        cfgKeyNotNeeded: 'Local full-text search does not need an API key or external service.',
+        cfgTestEmbedding: 'Test embedding model',
+        cfgTestingEmbedding: 'Testing…',
+        cfgTestEmbeddingSuccess: 'Embedding model is available ({latency} ms, {dimensions} dimensions).',
+        cfgTestEmbeddingSuccessModel: 'Embedding model “{model}” is available ({latency} ms, {dimensions} dimensions).',
+        cfgVectorStatusTitle: 'Vector status',
+        cfgVectorStatus: 'Vectors {vectors}/{total} · {state}',
+        cfgVectorReady: 'ready',
+        cfgVectorNotReady: 'not ready',
+        cfgVectorDisabled: 'Vector search is off; local full-text search still works.',
+        cfgVectorPending: 'Save, then select “Sync now” to generate vectors.',
+        cfgVectorKeyMissing: 'Save an embedding API key before syncing vectors (or provide it via environment variables/config).',
+        cfgVectorError: 'Embedding error: {error}',
+        cfgVectorReadyHint: 'Vector search is ready; switch to Semantic in the knowledge base header.',
+        cfgPrivacyTitle: 'Privacy and data flow',
+        cfgPrivacyChunks: 'When vector search is enabled, note and Markdown chunk text — and search queries used in Semantic mode — are sent to the embedding Base URL you configure. Vectors are stored in the local index; no remote vector database is used.',
+        cfgPrivacyLocal: 'Local full-text search runs entirely on this machine and sends nothing to ima or external services; it needs no API key.',
+        cfgPrivacyKey: 'The embedding API key is stored in the DSH credential store and is never shown in full.',
+        cfgSavedReloading: 'Saved. The plugin is reloading…',
+        cfgSavedReloadFailed: 'Saved, but the plugin did not respond after reloading. Retry loading the status.',
+        cfgRetryReload: 'Retry loading status',
+        cfgReloadingStatus: 'Reloading plugin status…',
         configReadOnlyNote: 'This DSH composition does not allow saving credentials from the UI; configure them through cordis.patch.yml or environment variables instead.',
       },
       zh: {
@@ -190,13 +325,69 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: '搜索标题',
         titleSearchLabel: '搜索标题',
         importButton: '导入链接',
-        searchHint: 'ima 搜索只匹配标题，不搜正文；需要按正文查找时，可浏览目录并逐篇打开阅读。',
+        searchHint: 'ima 搜索只匹配标题，不搜正文；需要按正文查找时，可切换到“全文”。',
         searchResultsFor: '搜索“{query}”的结果',
+        searchLimitNote: '最多显示 {limit} 条结果。',
         backToDirectory: '返回目录',
         breadcrumbLabel: '当前位置',
         folderEmpty: '这个文件夹里还没有内容。',
         searchEmpty: '没有找到匹配的条目。',
         searchEmptyHint: 'ima 搜索只匹配标题，可以尝试更换关键词。',
+        modeLabel: '搜索方式',
+        modeTitle: '标题',
+        modeContent: '全文',
+        modeSemantic: '语义',
+        contentSearchPlaceholder: '搜索笔记与 Markdown 正文',
+        contentSearchLabel: '搜索全文',
+        semanticSearchPlaceholder: '按语义与关键词搜索',
+        semanticSearchLabel: '语义搜索',
+        hintContentSearch: '在本地索引中检索笔记与 Markdown 正文；不会把内容发送给 ima 或外部服务。',
+        hintSemanticSearch: '全文关键词 + 语义向量混合检索；需要先在配置页启用向量模型并同步索引。检索词会发送到所配置的 embedding Base URL。',
+        searchEmptyContent: '本地索引尚未建立。',
+        searchEmptyContentHint: '同步索引后即可按正文搜索笔记与 Markdown 内容。',
+        searchEmptyNoMatch: '没有找到匹配的正文内容。',
+        searchEmptyNoMatchHint: '可以尝试更换关键词，或切换到“标题”搜索。',
+        searchEmptyUnavailableTitle: '全文检索暂不可用',
+        searchEmptyUnavailableHint: '本地索引不可用；标题搜索与阅读仍可正常使用。',
+        searchEmptyIndexHint: '同步索引后，即可在这里搜索笔记与 Markdown 正文。',
+        switchToTitleSearch: '切换到标题搜索',
+        degradedBanner: '语义检索暂不可用，已回退为本地全文检索：{reason}',
+        degradedNoReason: '语义检索暂不可用，已回退为本地全文检索。',
+        matchedFullText: '全文',
+        matchedSemantic: '语义',
+        matchedBoth: '全文+语义',
+        matchedByLabel: '匹配方式：{match}',
+        folderPathLabel: '所在目录：{path}',
+        snippetLabel: '匹配片段',
+        openResultAria: '在阅读器中打开“{title}”',
+        indexTitle: '本地索引',
+        indexLoading: '正在加载索引状态…',
+        indexStatusError: '无法读取本地索引状态：{error}',
+        indexSummary: '本地索引：已索引 {indexed} 篇 · 跳过 {skipped} 项 · {chunks} 片段 · 上次同步 {lastSync}',
+        indexNextSync: '下次同步 {next}',
+        indexRunning: '正在同步（{mode}）…',
+        indexRunningLabel: '索引同步进行中',
+        indexUnavailableGeneric: '本地索引不可用；标题搜索与阅读仍可正常使用。',
+        indexUnavailable: '本地索引不可用：{error}',
+        syncModeQuick: '快速同步',
+        syncModeDeep: '深度同步',
+        syncNow: '立即同步',
+        syncDeep: '深度同步',
+        syncRebuild: '重建索引',
+        syncDeepHelper: '深度同步会重新读取全部文档正文。',
+        rebuildHelper: '重建索引会先清空本地索引，再重新读取全部文档。',
+        indexButtonsHelper: '深度同步会重读全部正文以发现修改；重建索引会先清空本地索引。',
+        rebuildConfirm: '重建本地索引？现有索引会被清空并重新建立。',
+        rebuildConfirmYes: '确认重建',
+        syncStarted: '已开始索引同步（{mode}）。',
+        syncAlreadyRunning: '已有同步任务在运行。',
+        syncCompleteBanner: '索引同步完成：已索引 {indexed} 篇，{chunks} 个片段。',
+        syncCompleteBannerErrors: '索引同步完成：已索引 {indexed} 篇，{chunks} 个片段，{errors} 篇失败。',
+        syncFailedBanner: '索引同步失败：{error}',
+        syncFailedUnknown: '索引同步失败，请查看 DSH 日志了解详情。',
+        syncStartFailed: '无法开始索引同步：{error}',
+        timeNever: '从未',
+        timeUnscheduled: '未计划',
         typeFolder: '文件夹',
         typeNote: '笔记',
         typeMarkdown: 'Markdown',
@@ -274,6 +465,81 @@ window.__ModuleLoader__.load({
         configWhereLink: 'ima 开放平台',
         configStorageNote: '凭据保存在 DSH 凭据存储中，不会写入仓库或配置文件；API Key 不会在界面中回显。',
         configPrecedence: '读取优先级：DSH 凭据存储 > cordis.patch.yml > 环境变量 > ~/.config/ima。',
+        cfgCredentialsSection: 'ima 凭据',
+        cfgSyncSection: '本地索引与同步',
+        cfgSyncFormLabel: '索引与同步设置',
+        cfgSyncEnabled: '开启自动同步',
+        cfgSyncEnabledHint: 'DSH 运行期间通过轻量心跳同步新增、删除与元数据变化的条目；深度同步会重新读取全部文档正文。心跳仅在 DSH 运行时执行，索引保存在本机。',
+        cfgSyncInterval: '同步间隔（分钟）',
+        cfgSyncIntervalHint: '5–1440 分钟。',
+        cfgSyncNow: '立即同步',
+        cfgSyncing: '同步中…',
+        cfgSyncStarted: '已开始索引同步。',
+        cfgDeepInterval: '深度同步间隔（小时）',
+        cfgDeepIntervalHint: '0–168 小时；0 表示仅手动深度同步。',
+        cfgIndexDir: '索引位置：{dir}',
+        cfgIndexStatsLabel: '索引状态',
+        cfgIndexStats: '已索引 {indexed} 篇 · 跳过 {skipped} 项 · 失败 {errors} 篇 · 片段 {chunks}',
+        cfgIndexLastSyncLabel: '上次同步',
+        cfgIndexNextSyncLabel: '下次同步',
+        cfgNextSyncOff: '自动同步已关闭',
+        cfgIndexLastErrorLabel: '上次同步错误',
+        cfgSaveSync: '保存索引与同步设置',
+        cfgSyncSaved: '索引与同步设置已保存。',
+        cfgEmbeddingSection: '向量检索（可选）',
+        cfgEmbeddingFormLabel: '向量检索设置',
+        cfgEmbeddingEnabled: '启用向量检索（embedding）',
+        cfgEmbeddingBaseUrl: 'Base URL',
+        cfgEmbeddingBaseUrlPlaceholder: 'https://api.siliconflow.cn/v1',
+        cfgEmbeddingBaseUrlExample: '示例：SiliconFlow https://api.siliconflow.cn/v1（BAAI/bge-m3）；DashScope https://dashscope.aliyuncs.com/compatible-mode/v1（text-embedding-v4）；Ollama http://127.0.0.1:11434/v1。使用 https，或仅限本机回环地址的 http。',
+        cfgEmbeddingModel: '模型',
+        cfgEmbeddingModelPlaceholder: '例如 BAAI/bge-m3',
+        cfgEmbeddingDimensions: '维度',
+        cfgEmbeddingDimensionsHint: '0 表示使用服务默认值；也可填写与模型输出一致的维度。',
+        cfgEmbeddingBatchSize: '批量大小',
+        cfgEmbeddingBatchSizeHint: '每次请求 1–64 个片段。',
+        cfgEmbeddingTimeout: '超时（毫秒）',
+        cfgEmbeddingTimeoutHint: '1000–120000 毫秒。',
+        cfgSaveEmbedding: '保存向量检索设置',
+        cfgEmbeddingSaved: '向量检索设置已保存。',
+        cfgEmbeddingTestHint: '测试使用已保存的设置与密钥，请先保存修改。',
+        cfgEmbeddingKeyLabel: '向量模型 API Key',
+        cfgEmbeddingKeyPlaceholder: '输入 API Key（保存后不再回显）',
+        cfgEmbeddingKeyPlaceholderConfigured: '已保存，留空保持不变',
+        cfgKeyStatusConfigured: 'API Key 已配置 · 来源：{source} · 掩码：{masked}',
+        cfgKeyNotConfigured: '尚未保存向量模型 API Key。',
+        cfgSaveKey: '保存密钥',
+        cfgSavingKey: '保存密钥中…',
+        cfgClearKey: '清除密钥',
+        cfgClearingKey: '清除密钥中…',
+        cfgKeyClearConfirm: '确定清除已保存的向量模型 API Key 吗？',
+        cfgKeyClearConfirmYes: '确认清除',
+        cfgKeySaved: '向量模型 API Key 已保存。',
+        cfgKeyCleared: '向量模型 API Key 已清除。',
+        cfgKeyEmpty: '请输入向量模型 API Key。',
+        cfgSaveKeyError: '保存向量模型 API Key 失败。',
+        cfgKeyNotNeeded: '本地全文检索不需要 API Key，也不依赖外部服务。',
+        cfgTestEmbedding: '测试向量模型',
+        cfgTestingEmbedding: '测试中…',
+        cfgTestEmbeddingSuccess: '向量模型可用（{latency} ms，{dimensions} 维）。',
+        cfgTestEmbeddingSuccessModel: '向量模型“{model}”可用（{latency} ms，{dimensions} 维）。',
+        cfgVectorStatusTitle: '向量状态',
+        cfgVectorStatus: '向量 {vectors}/{total} · {state}',
+        cfgVectorReady: '已就绪',
+        cfgVectorNotReady: '未就绪',
+        cfgVectorDisabled: '向量检索未启用；本地全文检索仍可正常使用。',
+        cfgVectorPending: '保存后点击“立即同步”生成向量。',
+        cfgVectorKeyMissing: '生成向量前请先保存向量模型 API Key（或通过环境变量/配置提供）。',
+        cfgVectorError: '向量生成错误：{error}',
+        cfgVectorReadyHint: '向量检索已就绪；可在知识库标题栏切换到“语义”搜索。',
+        cfgPrivacyTitle: '隐私与数据流',
+        cfgPrivacyChunks: '启用向量检索后，笔记与 Markdown 的分块正文，以及“语义”模式下的检索词，都会发送到你所配置的 embedding Base URL；向量保存在本地索引中，不使用远程数据库。',
+        cfgPrivacyLocal: '本地全文检索完全在本机运行，不会把内容发送给 ima 或外部服务，也不需要 API Key。',
+        cfgPrivacyKey: '向量模型 API Key 保存在 DSH 凭据存储中，不会在界面中完整回显。',
+        cfgSavedReloading: '已保存，插件正在重新加载…',
+        cfgSavedReloadFailed: '已保存，但插件重载后暂未响应，请重试刷新状态。',
+        cfgRetryReload: '重试加载状态',
+        cfgReloadingStatus: '正在重新加载插件状态…',
         configReadOnlyNote: '当前 DSH 组合不支持从界面保存凭据，请通过 cordis.patch.yml 或环境变量配置。',
       },
     };
@@ -340,16 +606,105 @@ window.__ModuleLoader__.load({
     function englishHostError(message) {
       const m = String(message || '').trim();
       let hit;
+      // Credentials
       if ((hit = m.match(/^未配置 ima 凭证：缺少 (Client ID|API Key)。/))) return `ima credentials are not configured: missing ${hit[1]}. Open Configure and save a Client ID and API key.`;
       if (/^插件内部错误/.test(m)) return 'Internal plugin error. Please try again; if it persists, check the DSH logs.';
-      if (/^当前 DSH 组合不支持写入凭据存储/.test(m)) return 'This DSH setup does not support saving credentials. Use cordis.patch.yml, environment variables, or ~/.config/ima instead.';
+      if (/^当前 DSH 组合不支持从界面保存插件配置/.test(m)) return 'This DSH setup does not allow saving plugin configuration from the UI. Edit the config in cordis.patch.yml and restart DSH.';
+      if (/^当前 DSH 组合不支持写入凭据存储/.test(m)) {
+        if (/向量|embedding/i.test(m)) return 'This DSH setup does not support saving the embedding API key. Use the IMA_EMBEDDING_API_KEY environment variable or the credentials file instead.';
+        return 'This DSH setup does not support saving credentials. Use cordis.patch.yml, environment variables, or ~/.config/ima instead.';
+      }
       if (/^当前 DSH 组合没有可清除/.test(m)) return 'There are no saved credentials to clear.';
       if (/^保存凭据失败/.test(m)) return 'Failed to save credentials.';
       if (/^清除凭据失败/.test(m)) return 'Failed to clear credentials.';
+      // Local index
+      if (/node:sqlite|不支持 node:sqlite/.test(m)) return 'This Node runtime does not support the built-in node:sqlite module, so the local index is unavailable. Title search and the reader still work.';
+      if (/本地索引版本不兼容|索引版本不兼容/.test(m)) return 'The local index has an incompatible schema version. Rebuild the index or check the DSH logs.';
+      if (/无法打开本地索引数据库/.test(m)) return 'Could not open the local index database. Check the index directory and DSH logs.';
+      if (/无法创建本地索引目录/.test(m)) return 'Could not create the local index directory. Check permissions for the index directory.';
+      if (/^(?:本地|全文)?索引.*(?:不可用|无法使用|不可读)|^本地索引不可用/.test(m)) return 'The local index is unavailable. Title search and the reader still work; check the local index directory and DSH logs.';
+      if (/^(?:本地)?索引尚未建立|^本地索引为空|^尚未建立本地索引/.test(m)) return 'The local index has not been built yet. Run a sync first.';
+      if (/^(?:本地)?索引.*(?:读取|查询|搜索)失败|^全文检索失败|^全文搜索失败/.test(m)) return 'Full-text search failed. Please try again.';
+      if (/^本地索引为空[：:]/.test(m)) return 'The local index is empty. Run a sync first.';
+      // Vector search fallbacks and readiness
+      if (/^向量检索未启用，已回退到本地全文检索/.test(m)) return 'Vector search is not enabled; showing full-text results instead.';
+      if (/^当前向量模型尚未生成向量，已回退到本地全文检索/.test(m)) return 'No vectors have been generated for the current embedding model yet; showing full-text results instead.';
+      if (/^向量检索已启用，但缺少 Base URL 或模型名/.test(m)) return 'Vector search is enabled but the Base URL or model is missing. Complete it on the configuration page.';
+      if ((hit = m.match(/^向量检索失败，已回退到本地全文检索[：:]\s*(.*)$/s))) return `Semantic search failed and fell back to local full-text search: ${englishHostError(hit[1])}`;
+      if ((hit = m.match(/^本地全文检索失败[：:]\s*(.*)$/s))) return `Full-text search failed: ${englishHostError(hit[1])}`;
+      if (/^向量模型未返回查询向量/.test(m)) return 'The embedding provider did not return a query vector.';
+      if (/^本地索引中没有匹配/.test(m)) return 'No matching body content was found in the local index.';
+      if ((hit = m.match(/^有 (\d+) 个文档上次同步失败/))) return `${hit[1]} document(s) failed to sync last time; try syncing again later. Indexed content is still searchable.`;
+      // Sync
+      if ((hit = m.match(/^同步完成，但有 (\d+) 个文档失败[：:]\s*(.*)$/s))) return `Sync finished with ${hit[1]} failed document(s): ${englishHostError(hit[2])}`;
+      if (/同步.*(?:已在运行|正在运行|进行中|已在进行)|^(?:已有|存在).*同步任务/.test(m)) return 'A sync is already running. Waiting for it to finish.';
+      if (/^(?:启动|开始)同步失败|^无法(?:启动|开始)同步/.test(m)) return 'Could not start the sync. Please try again.';
+      if ((hit = m.match(/^同步失败[：:]\s*(.*)$/s))) return `Sync failed: ${englishHostError(hit[1])}`;
+      // Settings validation (specific fields first; generic field rules at the end of this block)
+      if (/^参数错误：.*syncIntervalMinutes/.test(m)) return 'Sync interval must be an integer from 5 to 1440 minutes.';
+      if (/^参数错误：.*deepSyncHours/.test(m)) return 'Deep sync interval must be an integer from 0 to 168 hours.';
+      if (/^参数错误：.*embedding\.dimensions/.test(m)) return 'Embedding dimensions must be an integer from 0 to 8192.';
+      if (/^参数错误：.*embedding\.batchSize/.test(m)) return 'Embedding batch size must be an integer from 1 to 64.';
+      if (/^参数错误：.*embedding\.timeoutMs/.test(m)) return 'Embedding timeout must be an integer from 1000 to 120000 ms.';
+      if (/^参数错误：.*embedding\.baseUrl 必须是合法的/.test(m)) return 'Embedding Base URL must be a valid http(s) URL.';
+      if (/^参数错误：.*embedding\.baseUrl 只支持/.test(m)) return 'Embedding Base URL must use https, or http only for a loopback address (localhost / 127.0.0.1 / [::1]).';
+      if (/^参数错误：.*启用向量检索时必须填写 embedding\.baseUrl/.test(m)) return 'Enter an embedding Base URL to enable vector search.';
+      if (/^参数错误：.*启用向量检索时必须填写 embedding\.model/.test(m)) return 'Enter an embedding model to enable vector search.';
+      if (/^参数错误：.*embedding 不接受字段/.test(m)) return 'The embedding API key cannot be sent as a setting. Use Save key in the vector search section instead.';
+      if (/^参数错误：.*至少提供一个要保存的设置字段/.test(m)) return 'No settings were provided to save.';
+      if (/^参数错误：.*embedding\.baseUrl/.test(m)) return 'Check the embedding Base URL. It must be required when enabled, a valid http(s) URL, and https or a loopback http address.';
+      if (/^参数错误：.*embedding\.model/.test(m)) return 'Check the embedding model name. It is required when vector search is enabled.';
+      if (/^参数错误：.*embedding/.test(m)) return 'Invalid embedding settings. Check the Base URL, model, dimensions, batch size, and timeout.';
+      // Search queries
+      if (/^参数错误：.*query.*(?:不能为空|为空|缺少)/.test(m) || /(?:搜索关键词|搜索词).*(?:不能为空|为空)/.test(m)) return 'Enter a search query.';
+      if (/^参数错误：.*query.*(?:200|长度|过长|超过)/.test(m) || /(?:搜索关键词|搜索词).*(?:200|长度|过长|超过)/.test(m)) return 'The search query must be at most 200 characters.';
+      if (/^参数错误：.*mode 必须是 quick 或 deep/.test(m)) return 'Invalid sync mode.';
+      if (/^参数错误：.*mode 必须/.test(m)) return 'Invalid search mode.';
+      if (/^参数错误：.*limit 必须/.test(m)) return 'Limit must be between 1 and 50.';
+      if ((hit = m.match(/^参数错误：缺少必填参数 ([A-Za-z0-9_.]+)/))) return `Missing required parameter: ${hit[1]}.`;
+      if ((hit = m.match(/^参数错误：([A-Za-z0-9_.]+) 必须在 (\d+) 到 (\d+) 之间/))) return `${hit[1]} must be between ${hit[2]} and ${hit[3]}.`;
+      if ((hit = m.match(/^参数错误：([A-Za-z0-9_.]+) 必须是整数/))) return `${hit[1]} must be an integer.`;
+      if ((hit = m.match(/^参数错误：([A-Za-z0-9_.]+) 必须是字符串/))) return `${hit[1]} must be a string.`;
+      if ((hit = m.match(/^参数错误：([A-Za-z0-9_.]+) 必须是布尔/))) return `${hit[1]} must be true or false.`;
+      if ((hit = m.match(/^参数错误：([A-Za-z0-9_.]+) 不能为空/))) return `${hit[1]} must not be empty.`;
+      if (/^参数错误：apiKey (?:不能为空|为空)/.test(m)) return 'Enter an API key.';
+      if (/^参数错误：clientId (?:不能为空|为空)/.test(m)) return 'Enter a Client ID.';
+      if (/^参数错误：未知参数/.test(m)) return 'Invalid settings: an unknown parameter was rejected.';
+      // Embedding key
+      if (/(?:向量|embedding).*(?:apiKey|API Key|密钥)|(?:apiKey|API Key).*(?:向量|embedding)/i.test(m) && /(?:不能为空|为空|缺少|必填)/.test(m)) return 'Enter an embedding API key.';
+      if (/^保存向量 API Key 失败/.test(m)) return 'Failed to save the embedding API key.';
+      if (/^清除向量 API Key 失败/.test(m)) return 'Failed to clear the embedding API key.';
+      if (/^(?:保存|写入|设置|更新).*(?:向量|embedding).*(?:Key|密钥|凭据).*失败/.test(m)) return 'Failed to save the embedding API key.';
+      if (/^(?:清除|删除|移除).*(?:向量|embedding).*(?:Key|密钥|凭据).*失败/.test(m)) return 'Failed to clear the embedding API key.';
+      if (/^读取.*(?:向量|embedding).*(?:Key|密钥).*失败/.test(m)) return 'Failed to read the embedding API key status.';
+      if (/未配置.*(?:向量|embedding).*(?:apiKey|API Key|密钥)/i.test(m)) return 'No embedding API key is configured.';
+      // Embedding test / provider requests
+      if (/向量模型未配置|未配置向量模型|^请先配置.*(?:向量模型|embedding)/.test(m)) return 'Configure and save the embedding Base URL and model first.';
+      if (/向量模型 Base URL 不安全/.test(m)) return 'The embedding Base URL is not allowed. Use https, or http only for a loopback address (localhost / 127.0.0.1 / [::1]).';
+      if (/^(?:测试向量模型失败|向量模型|向量服务|向量接口|向量请求|向量化|embedding\b|无法连接向量模型|无法连接.*(?:embedding|向量)|(?:向量|embedding).*(?:请求|调用|测试).*(?:失败|错误|超时))/i.test(m)) {
+        if (/超时|timeout/i.test(m)) return 'The embedding request timed out. Check the Base URL and network, or increase the timeout.';
+        if (/429|限流|频率|rate/i.test(m)) return 'The embedding provider rate-limited the request (429). Try again later.';
+        if (/401|403|鉴权|认证|未授权|无效.*(?:Key|密钥)|(?:Key|密钥).*无效/i.test(m)) return 'The embedding provider rejected the API key. Check the saved key.';
+        if (/404|not found|不存在/i.test(m)) return 'The embedding endpoint or model was not found. Check the Base URL and model.';
+        if (/无法连接|连接失败|网络|ECONN|ENOTFOUND|fetch failed/i.test(m)) return 'Could not reach the embedding provider. Check the Base URL and network.';
+        if (/维度|dimension/i.test(m)) return 'The embedding provider returned vectors with unexpected dimensions.';
+        if (/返回|响应|JSON|格式|解析/.test(m)) return 'The embedding provider returned an invalid response.';
+        if (/HTTP 5\d\d|HTTP [5]\d\d/.test(m)) return 'The embedding provider returned a server error. Try again later.';
+        return 'The embedding model is unavailable. Check the Base URL, model, and API key.';
+      }
+      // Settings read/save errors
+      if ((hit = m.match(/^保存配置失败[：:]\s*(.*)$/s))) return `Failed to save the plugin configuration: ${englishHostError(hit[1])}`;
+      if (/^保存配置失败/.test(m)) return 'Failed to save the plugin configuration.';
+      if (/^读取配置失败/.test(m)) return 'Failed to read the plugin configuration.';
+      if (/^读取本地索引状态失败|^获取索引状态失败/.test(m)) return 'Failed to read the local index status.';
+      // ima upstream / files
       if ((hit = m.match(/^读取 ima 文件超时（(\d+) 秒）/))) return `Reading the ima file timed out after ${hit[1]} seconds. Please try again.`;
       if (/^读取 ima 文件失败/.test(m)) return 'Failed to read the ima file. Please try again.';
+      if (/^ima 未返回可读取的文件地址/.test(m)) return 'ima did not return a downloadable file URL. Refresh and try again.';
+      if (/^ima 未返回可显示的图片地址/.test(m)) return 'ima did not return a displayable image URL. Refresh and try again.';
       if ((hit = m.match(/^ima 接口错误 (\[[^\]]+\]) ([^：]+)：(.*)$/s))) return `ima API error ${hit[1]} at ${hit[2]}: ${hit[3]}`;
       if ((hit = m.match(/^ima 接口错误 (\[[^\]]+\]) ([^：]+)$/))) return `ima API error ${hit[1]} at ${hit[2]}.`;
+      if (/^参数错误：请至少填写 Client ID 或 API Key 中的一项/.test(m)) return 'Enter at least a Client ID or an API key.';
       if (/^参数错误：/.test(m)) return `Invalid parameter: ${m.replace(/^参数错误：/, '')}`;
       if ((hit = m.match(/^未知操作：(.*)$/))) return `Unknown action: ${hit[1]}`;
       if (/^缺少 action 参数/.test(m)) return 'Missing action parameter.';
@@ -361,9 +716,161 @@ window.__ModuleLoader__.load({
     function errorText(err, t) {
       if (err && err.network) return t('networkError');
       if (err && typeof err.message === 'string' && err.message.trim()) {
-        return t('langCode') === 'en' ? englishHostError(err.message) : err.message;
+        return localizeHostMessage(err.message, t);
       }
       return t('requestFailed');
+    }
+
+    function localizeHostMessage(message, t) {
+      const m = String(message == null ? '' : message).trim();
+      if (!m) return '';
+      return t('langCode') === 'en' ? englishHostError(m) : m;
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function indexCounts(index) {
+      const docs = (index && index.docs) || {};
+      return {
+        indexed: typeof docs.indexed === 'number' && isFinite(docs.indexed) ? docs.indexed : 0,
+        skipped: typeof docs.skipped === 'number' && isFinite(docs.skipped) ? docs.skipped : 0,
+        errors: typeof docs.error === 'number' && isFinite(docs.error) ? docs.error : 0,
+        total: typeof docs.total === 'number' && isFinite(docs.total) ? docs.total : 0,
+        chunks: index && typeof index.chunks === 'number' && isFinite(index.chunks) ? index.chunks : 0,
+      };
+    }
+
+    function defaultSearchMode(index) {
+      if (index && index.available === false) return 'title';
+      return indexCounts(index).indexed > 0 ? 'content' : 'title';
+    }
+
+    function embeddingReady(index) {
+      return !!(index && index.embedding && index.embedding.ready === true);
+    }
+
+    function syncModeLabel(mode, t) {
+      return mode === 'deep' ? t('syncModeDeep') : t('syncModeQuick');
+    }
+
+    function indexUnavailableText(index, t) {
+      const raw = index && typeof index.error === 'string' ? index.error.trim() : '';
+      if (!raw) return t('indexUnavailableGeneric');
+      if (t('langCode') === 'en') {
+        const localized = englishHostError(raw);
+        if (/^(?:The local index is unavailable|Local index unavailable)/.test(localized)) return localized;
+        return tr(t, 'indexUnavailable', { error: localized });
+      }
+      return tr(t, 'indexUnavailable', { error: raw });
+    }
+
+    function formatTimestamp(value, t) {
+      if (typeof value !== 'number' || !isFinite(value) || value <= 0) return t('timeNever');
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return t('timeNever');
+      try {
+        return date.toLocaleString(t('langCode') === 'en' ? 'en-US' : 'zh-CN', {
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+        });
+      } catch (err) {
+        return date.toLocaleString();
+      }
+    }
+
+    // Next-sync display: null/undefined means "not scheduled"; an invalid non-null value shows "—".
+    function formatNextTimestamp(value, t) {
+      if (value == null) return null;
+      if (typeof value !== 'number' || !isFinite(value) || value <= 0) return '—';
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return '—';
+      return formatTimestamp(value, t);
+    }
+
+    function searchModeMeta(mode, t) {
+      if (mode === 'content') {
+        return {
+          hint: t('hintContentSearch'),
+          placeholder: t('contentSearchPlaceholder'),
+          label: t('contentSearchLabel'),
+          emptyTitle: t('searchEmptyContent'),
+          emptyHint: t('searchEmptyContentHint'),
+        };
+      }
+      if (mode === 'semantic') {
+        return {
+          hint: t('hintSemanticSearch'),
+          placeholder: t('semanticSearchPlaceholder'),
+          label: t('semanticSearchLabel'),
+          emptyTitle: t('searchEmptyContent'),
+          emptyHint: t('searchEmptyContentHint'),
+        };
+      }
+      return {
+        hint: t('searchHint'),
+        placeholder: t('titleSearchPlaceholder'),
+        label: t('titleSearchLabel'),
+        emptyTitle: t('searchEmpty'),
+        emptyHint: t('searchEmptyHint'),
+      };
+    }
+
+    function matchedByBadge(matchedBy, t) {
+      const list = Array.isArray(matchedBy) ? matchedBy : [];
+      const hasBm25 = list.indexOf('bm25') !== -1;
+      const hasVector = list.indexOf('vector') !== -1;
+      if (hasBm25 && hasVector) return t('matchedBoth');
+      if (hasVector) return t('matchedSemantic');
+      if (hasBm25) return t('matchedFullText');
+      return '';
+    }
+
+    function normalizeContentItem(raw) {
+      if (!raw || raw.mediaId == null || String(raw.mediaId) === '') return null;
+      return {
+        id: String(raw.mediaId),
+        mediaId: String(raw.mediaId),
+        title: typeof raw.title === 'string' ? raw.title : '',
+        type: raw.type,
+        parentFolderId: raw.parentFolderId,
+        path: typeof raw.path === 'string' ? raw.path : '',
+        snippet: typeof raw.snippet === 'string' ? raw.snippet : '',
+        matchedBy: Array.isArray(raw.matchedBy) ? raw.matchedBy : [],
+        knowledgeBaseId: raw.knowledgeBaseId,
+        knowledgeBaseName: raw.knowledgeBaseName,
+        score: raw.score,
+      };
+    }
+
+    function parseIntStrict(raw) {
+      const value = String(raw == null ? '' : raw).trim();
+      if (!/^-?\d+$/.test(value)) return null;
+      const parsed = Number(value);
+      return Number.isSafeInteger(parsed) ? parsed : null;
+    }
+
+    function numberOrRaw(raw) {
+      const parsed = parseIntStrict(raw);
+      return parsed === null ? String(raw == null ? '' : raw).trim() : parsed;
+    }
+
+    function formFromSettings(data) {
+      const settings = (data && data.settings) || {};
+      const index = (data && data.index) || {};
+      const embedding = settings.embedding || {};
+      const indexEmbedding = index.embedding || {};
+      return {
+        syncEnabled: typeof settings.syncEnabled === 'boolean' ? settings.syncEnabled : index.syncEnabled !== false,
+        syncIntervalMinutes: String(typeof settings.syncIntervalMinutes === 'number' ? settings.syncIntervalMinutes : (typeof index.syncIntervalMinutes === 'number' ? index.syncIntervalMinutes : 30)),
+        deepSyncHours: String(typeof settings.deepSyncHours === 'number' ? settings.deepSyncHours : (typeof index.deepSyncHours === 'number' ? index.deepSyncHours : 24)),
+        embeddingEnabled: typeof embedding.enabled === 'boolean' ? embedding.enabled : indexEmbedding.enabled === true,
+        baseUrl: typeof embedding.baseUrl === 'string' ? embedding.baseUrl : (typeof indexEmbedding.baseUrl === 'string' ? indexEmbedding.baseUrl : ''),
+        model: typeof embedding.model === 'string' ? embedding.model : (typeof indexEmbedding.model === 'string' ? indexEmbedding.model : ''),
+        dimensions: String(typeof embedding.dimensions === 'number' ? embedding.dimensions : (typeof indexEmbedding.dimensions === 'number' ? indexEmbedding.dimensions : 0)),
+        batchSize: String(typeof embedding.batchSize === 'number' ? embedding.batchSize : (typeof indexEmbedding.batchSize === 'number' ? indexEmbedding.batchSize : 10)),
+        timeoutMs: String(typeof embedding.timeoutMs === 'number' ? embedding.timeoutMs : (typeof indexEmbedding.timeoutMs === 'number' ? indexEmbedding.timeoutMs : 30000)),
+      };
     }
 
     function useLocaleSnapshot(ctx) {
@@ -631,6 +1138,7 @@ window.__ModuleLoader__.load({
       bannerSuccess: { borderColor: 'var(--dsw-alias-state-success-primary)', color: 'var(--dsw-alias-label-primary)' },
       bannerError: { borderColor: 'var(--dsw-alias-state-error-primary)', color: 'var(--dsw-alias-state-error-primary)' },
       bannerInfo: { borderColor: 'var(--dsw-alias-border-l2)', color: 'var(--dsw-alias-label-secondary)' },
+      bannerWarn: { borderColor: 'var(--dsw-alias-state-warn-primary)', color: 'var(--dsw-alias-label-primary)' },
       bannerText: { flex: 1, minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' },
       bannerClose: { width: 22, height: 22, display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer', flexShrink: 0, opacity: 0.8 },
       errorBox: { padding: '10px 12px', borderRadius: 10, border: '1px solid var(--dsw-alias-state-error-primary)', color: 'var(--dsw-alias-state-error-primary)', fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', boxSizing: 'border-box' },
@@ -684,6 +1192,38 @@ window.__ModuleLoader__.load({
       configHelp: { marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--dsw-alias-border-l1)' },
       helpTitle: { margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
       helpText: { margin: '0 0 6px', fontSize: 12.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere' },
+      modeSegmented: { display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 10, border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-base)', flexShrink: 0 },
+      modeButton: { padding: '6px 11px', border: '0', borderRadius: 7, background: 'transparent', color: 'var(--dsw-alias-label-secondary)', font: 'inherit', fontSize: 12.5, fontWeight: 550, lineHeight: 1.4, cursor: 'pointer', whiteSpace: 'nowrap' },
+      modeButtonActive: { background: 'var(--dsw-alias-card-fill)', color: 'var(--dsw-alias-label-primary)', boxShadow: '0 0 0 1px var(--dsw-alias-border-l2)' },
+      indexBarWrap: { marginBottom: 10 },
+      indexBar: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '9px 11px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-base)', boxSizing: 'border-box', fontSize: 12.5, lineHeight: 1.5 },
+      indexBarMain: { flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 },
+      indexSummary: { color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' },
+      indexNext: { color: 'var(--dsw-alias-label-tertiary)' },
+      indexActions: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+      indexRunningText: { display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--dsw-alias-label-primary)', fontWeight: 550 },
+      indexErrorText: { color: 'var(--dsw-alias-state-error-primary)', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' },
+      resultRow: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 5, width: '100%', padding: '10px 11px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-card-fill)', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', boxSizing: 'border-box' },
+      resultHeader: { display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+      resultTitle: { flex: '1 1 160px', minWidth: 0, fontSize: 14, fontWeight: 550, lineHeight: 1.45, color: 'var(--dsw-alias-label-primary)', overflowWrap: 'anywhere' },
+      matchBadge: { flexShrink: 0, padding: '2px 7px', borderRadius: 999, border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-brand-primary)', fontSize: 11.5, lineHeight: 1.4, whiteSpace: 'nowrap' },
+      resultSnippet: { fontSize: 12.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+      resultMeta: { display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 0 },
+      resultPath: { overflowWrap: 'anywhere', minWidth: 0 },
+      emptyActions: { marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
+      cfgSection: { marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--dsw-alias-border-l1)' },
+      cfgSectionTitle: { margin: '0 0 10px', fontSize: 15, fontWeight: 650, lineHeight: 1.35 },
+      cfgSubSection: { marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--dsw-alias-border-l1)' },
+      cfgSubTitle: { margin: '0 0 6px', fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: 'var(--dsw-alias-label-primary)' },
+      fieldGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 },
+      gridField: { marginBottom: 0, minWidth: 0 },
+      checkboxRow: { display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' },
+      checkbox: { margin: '2px 0 0', flexShrink: 0, accentColor: 'var(--dsw-alias-brand-primary)' },
+      checkboxLabel: { fontSize: 13.5, fontWeight: 550, lineHeight: 1.45, color: 'var(--dsw-alias-label-primary)', overflowWrap: 'anywhere' },
+      keyStatusText: { fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', overflowWrap: 'anywhere', marginBottom: 4 },
+      privacyList: { margin: 0, paddingLeft: 18, display: 'grid', gap: 4 },
+      privacyItem: { fontSize: 12.5, lineHeight: 1.55, color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere' },
+      statusValueError: { color: 'var(--dsw-alias-state-error-primary)' },
     };
 
     function ErrorNotice({ text, onRetry, retryLabel, t, style }) {
@@ -700,11 +1240,13 @@ window.__ModuleLoader__.load({
     }
 
     function Banner({ kind, text, onDismiss, t }) {
-      const iconName = kind === 'success' ? 'check' : kind === 'error' ? 'alert' : 'info';
+      const alert = kind === 'error' || kind === 'warning';
+      const iconName = kind === 'success' ? 'check' : alert ? 'alert' : 'info';
       const iconColor = kind === 'success'
         ? 'var(--dsw-alias-state-success-primary)'
-        : kind === 'error' ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-tertiary)';
-      const kindStyle = kind === 'success' ? styles.bannerSuccess : kind === 'error' ? styles.bannerError : styles.bannerInfo;
+        : kind === 'error' ? 'var(--dsw-alias-state-error-primary)'
+          : kind === 'warning' ? 'var(--dsw-alias-state-warn-primary)' : 'var(--dsw-alias-label-tertiary)';
+      const kindStyle = kind === 'success' ? styles.bannerSuccess : kind === 'error' ? styles.bannerError : kind === 'warning' ? styles.bannerWarn : styles.bannerInfo;
       return h('div', { role: kind === 'error' ? 'alert' : 'status', style: { ...styles.banner, ...kindStyle } },
         h(Icon, { name: iconName, size: 15, style: { color: iconColor, marginTop: 2 } }),
         h('span', { style: styles.bannerText }, text),
@@ -758,7 +1300,10 @@ window.__ModuleLoader__.load({
         };
         window.addEventListener('keydown', handleKeyDown);
         const initial = focusables();
-        if (initial.length > 0) {
+        const preferred = panel ? panel.querySelector('[data-autofocus]') : null;
+        if (preferred && !preferred.disabled) {
+          try { preferred.focus(); } catch (err) { /* best effort */ }
+        } else if (initial.length > 0) {
           try { initial[0].focus(); } catch (err) { /* best effort */ }
         } else if (panel && typeof panel.focus === 'function') {
           try { panel.focus(); } catch (err) { /* best effort */ }
@@ -933,10 +1478,16 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function ConfigForm({ ctx, t, mode, onStatusChange, onBusyChange }) {
+    function ConfigForm({ ctx, t, mode, onStatusChange, onBusyChange, onIndexChange }) {
       useLocaleSnapshot(ctx);
       const alive = useRef(true);
       const seq = useRef(0);
+      const idxSeq = useRef(0);
+      const indexRef = useRef(null);
+      const syncDirtyRef = useRef(false);
+      const embeddingDirtyRef = useRef(false);
+      const expectSyncRef = useRef(false);
+      const timersRef = useRef([]);
       const [status, setStatus] = useState(null);
       const [statusLoading, setStatusLoading] = useState(true);
       const [statusError, setStatusError] = useState(null);
@@ -948,10 +1499,32 @@ window.__ModuleLoader__.load({
       const [clearBusy, setClearBusy] = useState(false);
       const [confirmClear, setConfirmClear] = useState(false);
       const [message, setMessage] = useState(null);
+      const [index, setIndex] = useState(null);
+      const [indexLoading, setIndexLoading] = useState(true);
+      const [indexError, setIndexError] = useState(null);
+      const [syncForm, setSyncForm] = useState({ syncEnabled: true, syncIntervalMinutes: '30', deepSyncHours: '24' });
+      const [embeddingForm, setEmbeddingForm] = useState({ embeddingEnabled: false, baseUrl: '', model: '', dimensions: '0', batchSize: '10', timeoutMs: '30000' });
+      const [syncBusy, setSyncBusy] = useState(false);
+      const [syncActionBusy, setSyncActionBusy] = useState(false);
+      const [embeddingBusy, setEmbeddingBusy] = useState(false);
+      const [reloadBusy, setReloadBusy] = useState(false);
+      const [syncMessage, setSyncMessage] = useState(null);
+      const [embeddingMessage, setEmbeddingMessage] = useState(null);
+      const [embTestMessage, setEmbTestMessage] = useState(null);
+      const [embTestBusy, setEmbTestBusy] = useState(false);
+      const [embKey, setEmbKey] = useState('');
+      const [showEmbKey, setShowEmbKey] = useState(false);
+      const [keyBusy, setKeyBusy] = useState(false);
+      const [keyConfirm, setKeyConfirm] = useState(false);
+      const [keyMessage, setKeyMessage] = useState(null);
 
       useEffect(() => {
         alive.current = true;
-        return () => { alive.current = false; };
+        return () => {
+          alive.current = false;
+          for (const timer of timersRef.current) clearTimeout(timer);
+          timersRef.current = [];
+        };
       }, []);
 
       const fetchStatus = useCallback(async () => {
@@ -971,21 +1544,112 @@ window.__ModuleLoader__.load({
         }
       }, [t]);
 
+      const applyIndexData = useCallback((data) => {
+        const idx = (data && data.index) || null;
+        if (!idx) return;
+        indexRef.current = idx;
+        setIndex(idx);
+        setIndexError(null);
+        setIndexLoading(false);
+        const next = formFromSettings(data);
+        if (!syncDirtyRef.current) {
+          setSyncForm({ syncEnabled: next.syncEnabled, syncIntervalMinutes: next.syncIntervalMinutes, deepSyncHours: next.deepSyncHours });
+        }
+        if (!embeddingDirtyRef.current) {
+          setEmbeddingForm({
+            embeddingEnabled: next.embeddingEnabled,
+            baseUrl: next.baseUrl,
+            model: next.model,
+            dimensions: next.dimensions,
+            batchSize: next.batchSize,
+            timeoutMs: next.timeoutMs,
+          });
+        }
+        if (onIndexChange) {
+          const expectSync = expectSyncRef.current;
+          expectSyncRef.current = false;
+          onIndexChange(idx, expectSync ? { expectSync: true } : undefined);
+        }
+      }, [onIndexChange]);
+
+      const fetchIndex = useCallback(async (silent) => {
+        const id = ++idxSeq.current;
+        if (!silent) {
+          setIndexLoading(true);
+          setIndexError(null);
+        }
+        try {
+          const data = await post('indexStatus');
+          if (!alive.current || id !== idxSeq.current) return null;
+          if (!data || !data.index) {
+            if (!silent) {
+              setIndexError(t('requestFailed'));
+              setIndexLoading(false);
+            }
+            return null;
+          }
+          applyIndexData(data);
+          return data;
+        } catch (err) {
+          if (!alive.current || id !== idxSeq.current) return null;
+          if (!silent) {
+            setIndexError(errorText(err, t));
+            setIndexLoading(false);
+          }
+          return null;
+        }
+      }, [t, applyIndexData]);
+
       useEffect(() => {
         fetchStatus();
-      }, [fetchStatus]);
+        fetchIndex(false);
+      }, [fetchStatus, fetchIndex]);
 
-      const anyBusy = saveBusy || testBusy || clearBusy;
+      const anyBusy = saveBusy || testBusy || clearBusy || syncBusy || syncActionBusy || embeddingBusy || reloadBusy || embTestBusy || keyBusy;
 
       useEffect(() => {
         if (onBusyChange) onBusyChange(anyBusy);
       }, [anyBusy, onBusyChange]);
+
+      const indexRunningConfig = !!(index && index.running);
+
+      useEffect(() => {
+        if (!indexRunningConfig) return undefined;
+        const timer = setInterval(() => { fetchIndex(true); }, 1200);
+        return () => clearInterval(timer);
+      }, [indexRunningConfig, fetchIndex]);
+
+      const runConfigSync = async () => {
+        if (anyBusy || !index || index.available === false || index.running) return;
+        setSyncMessage(null);
+        setSyncActionBusy(true);
+        try {
+          const data = await post('startSync', { mode: 'quick' });
+          if (!alive.current) return;
+          if (data && data.index) applyIndexData({ index: data.index });
+          setSyncMessage({ kind: 'success', text: data && data.alreadyRunning ? t('syncAlreadyRunning') : t('cfgSyncStarted') });
+        } catch (err) {
+          if (!alive.current) return;
+          setSyncMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setSyncActionBusy(false);
+        }
+      };
 
       const fields = (status && status.fields) || {};
       const clientStatus = fields.clientId || {};
       const keyStatus = fields.apiKey || {};
       const canSave = !!status && status.writable !== false && (clientId.trim() !== '' || apiKey.trim() !== '');
       const hasCredSource = !!(status && (clientStatus.source === 'credentials' || keyStatus.source === 'credentials'));
+
+      const scheduleIndexRefresh = (delays) => {
+        for (const delay of delays) {
+          const timer = setTimeout(() => {
+            if (alive.current) fetchIndex(true);
+          }, delay);
+          timersRef.current.push(timer);
+        }
+      };
 
       const runSave = async () => {
         const id = clientId.trim();
@@ -1007,6 +1671,10 @@ window.__ModuleLoader__.load({
           if (data.status) {
             setStatus(data.status);
             if (onStatusChange) onStatusChange(data.status);
+          }
+          if (data.syncScheduled) {
+            expectSyncRef.current = true;
+            scheduleIndexRefresh([1400, 3600]);
           }
         } catch (err) {
           if (!alive.current) return;
@@ -1066,6 +1734,261 @@ window.__ModuleLoader__.load({
         if (canSave && !anyBusy) runSave();
       };
 
+      const mergeEmbedding = (embedding) => {
+        if (!embedding) return;
+        const base = indexRef.current || {};
+        const updated = { ...base, embedding: { ...((base && base.embedding) || {}), ...embedding } };
+        indexRef.current = updated;
+        setIndex(updated);
+        if (onIndexChange) onIndexChange(updated);
+      };
+
+      const reloadPluginState = useCallback(async () => {
+        for (let attempt = 0; attempt < SETTINGS_RELOAD_ATTEMPTS; attempt += 1) {
+          await sleep(SETTINGS_RELOAD_DELAY_MS);
+          if (!alive.current) return null;
+          const results = await Promise.all([
+            post('status').catch(() => null),
+            post('indexStatus').catch(() => null),
+          ]);
+          if (!alive.current) return null;
+          const statusData = results[0];
+          const indexData = results[1];
+          if (statusData) {
+            seq.current += 1;
+            setStatus(statusData);
+            setStatusError(null);
+            setStatusLoading(false);
+          }
+          if (indexData && indexData.index) {
+            idxSeq.current += 1;
+            applyIndexData(indexData);
+          }
+          if (statusData || (indexData && indexData.index)) {
+            return { status: statusData || null, index: (indexData && indexData.index) || null };
+          }
+        }
+        return null;
+      }, [applyIndexData]);
+
+      const runSaveSync = async (event) => {
+        if (event && event.preventDefault) event.preventDefault();
+        if (anyBusy) return;
+        setSyncMessage(null);
+        setSyncBusy(true);
+        try {
+          const payload = {
+            syncEnabled: !!syncForm.syncEnabled,
+            syncIntervalMinutes: numberOrRaw(syncForm.syncIntervalMinutes),
+            deepSyncHours: numberOrRaw(syncForm.deepSyncHours),
+          };
+          await post('saveSettings', payload);
+          if (!alive.current) return;
+          syncDirtyRef.current = false;
+          setSyncMessage({ kind: 'success', text: t('cfgSavedReloading') });
+          setReloadBusy(true);
+          const reloaded = await reloadPluginState();
+          if (!alive.current) return;
+          setReloadBusy(false);
+          if (reloaded) {
+            setSyncMessage({ kind: 'success', text: t('cfgSyncSaved') });
+          } else {
+            setSyncMessage({ kind: 'error', text: t('cfgSavedReloadFailed'), retry: true, savedKey: 'cfgSyncSaved' });
+          }
+        } catch (err) {
+          if (!alive.current) return;
+          setSyncMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setSyncBusy(false);
+        }
+      };
+
+      const runSaveEmbedding = async (event) => {
+        if (event && event.preventDefault) event.preventDefault();
+        if (anyBusy) return;
+        setEmbeddingMessage(null);
+        setEmbTestMessage(null);
+        setEmbeddingBusy(true);
+        try {
+          const payload = {
+            embedding: {
+              enabled: !!embeddingForm.embeddingEnabled,
+              baseUrl: embeddingForm.baseUrl.trim(),
+              model: embeddingForm.model.trim(),
+              dimensions: numberOrRaw(embeddingForm.dimensions),
+              batchSize: numberOrRaw(embeddingForm.batchSize),
+              timeoutMs: numberOrRaw(embeddingForm.timeoutMs),
+            },
+          };
+          await post('saveSettings', payload);
+          if (!alive.current) return;
+          embeddingDirtyRef.current = false;
+          setEmbeddingMessage({ kind: 'success', text: t('cfgSavedReloading') });
+          setReloadBusy(true);
+          const reloaded = await reloadPluginState();
+          if (!alive.current) return;
+          setReloadBusy(false);
+          if (reloaded) {
+            setEmbeddingMessage({ kind: 'success', text: t('cfgEmbeddingSaved') });
+          } else {
+            setEmbeddingMessage({ kind: 'error', text: t('cfgSavedReloadFailed'), retry: true, savedKey: 'cfgEmbeddingSaved' });
+          }
+        } catch (err) {
+          if (!alive.current) return;
+          setEmbeddingMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setEmbeddingBusy(false);
+        }
+      };
+
+      const runTestEmbedding = async () => {
+        if (anyBusy) return;
+        setEmbTestMessage(null);
+        setEmbTestBusy(true);
+        try {
+          const data = await post('testEmbedding');
+          if (!alive.current) return;
+          const latency = data && typeof data.latencyMs === 'number' && isFinite(data.latencyMs) ? Math.round(data.latencyMs) : '—';
+          const dimensions = data && typeof data.dimensions === 'number' && isFinite(data.dimensions) ? data.dimensions : '—';
+          const model = data && typeof data.model === 'string' && data.model.trim() ? data.model.trim() : '';
+          setEmbTestMessage({
+            kind: 'success',
+            text: model
+              ? tr(t, 'cfgTestEmbeddingSuccessModel', { model, latency, dimensions })
+              : tr(t, 'cfgTestEmbeddingSuccess', { latency, dimensions }),
+          });
+        } catch (err) {
+          if (!alive.current) return;
+          setEmbTestMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setEmbTestBusy(false);
+        }
+      };
+
+      const runSaveKey = async (event) => {
+        if (event && event.preventDefault) event.preventDefault();
+        if (anyBusy) return;
+        const key = embKey.trim();
+        if (!key) {
+          setKeyMessage({ kind: 'error', text: t('cfgKeyEmpty') });
+          return;
+        }
+        setKeyMessage(null);
+        setKeyBusy(true);
+        try {
+          const data = await post('saveEmbeddingKey', { apiKey: key });
+          if (!alive.current) return;
+          setEmbKey('');
+          setShowEmbKey(false);
+          setKeyConfirm(false);
+          setKeyMessage({ kind: 'success', text: t('cfgKeySaved') });
+          if (data && data.embedding) {
+            mergeEmbedding(data.embedding);
+          } else {
+            await fetchIndex(true);
+          }
+        } catch (err) {
+          if (!alive.current) return;
+          setKeyMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setKeyBusy(false);
+        }
+      };
+
+      const runClearKey = async () => {
+        if (anyBusy) return;
+        setKeyMessage(null);
+        setKeyBusy(true);
+        try {
+          const data = await post('clearEmbeddingKey');
+          if (!alive.current) return;
+          setEmbKey('');
+          setShowEmbKey(false);
+          setKeyConfirm(false);
+          setKeyMessage({ kind: 'success', text: t('cfgKeyCleared') });
+          if (data && data.embedding) {
+            mergeEmbedding(data.embedding);
+          } else {
+            await fetchIndex(true);
+          }
+        } catch (err) {
+          if (!alive.current) return;
+          setKeyMessage({ kind: 'error', text: errorText(err, t) });
+        } finally {
+          if (alive.current) setKeyBusy(false);
+        }
+      };
+
+      const retryReload = async () => {
+        if (anyBusy) return;
+        setReloadBusy(true);
+        try {
+          const reloaded = await reloadPluginState();
+          if (!alive.current) return;
+          if (reloaded) {
+            setSyncMessage((prev) => (prev && prev.retry ? { kind: 'success', text: t(prev.savedKey || 'cfgSyncSaved') } : prev));
+            setEmbeddingMessage((prev) => (prev && prev.retry ? { kind: 'success', text: t(prev.savedKey || 'cfgEmbeddingSaved') } : prev));
+          } else {
+            setSyncMessage((prev) => (prev && prev.retry ? { ...prev, text: t('cfgSavedReloadFailed') } : prev));
+            setEmbeddingMessage((prev) => (prev && prev.retry ? { ...prev, text: t('cfgSavedReloadFailed') } : prev));
+          }
+        } finally {
+          if (alive.current) setReloadBusy(false);
+        }
+      };
+
+      const renderMessage = (msg) => {
+        if (!msg) return null;
+        const isError = msg.kind === 'error';
+        return h('div', {
+          role: isError ? 'alert' : 'status',
+          style: { ...styles.formMessage, ...(isError ? styles.formMessageError : styles.formMessageSuccess) },
+        },
+          h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 } },
+            h('span', null, msg.text),
+            msg.retry
+              ? h('button', { type: 'button', style: btn(styles.smallButton, anyBusy), disabled: anyBusy, onClick: retryReload }, reloadBusy ? t('cfgReloadingStatus') : t('cfgRetryReload'))
+              : null,
+          ),
+        );
+      };
+
+      const retryAll = () => {
+        fetchStatus();
+        fetchIndex(false);
+      };
+
+      const renderIndexStats = () => {
+        if (!index) return null;
+        const counts = indexCounts(index);
+        const available = index.available !== false;
+        const running = !!index.running;
+        const nextSyncValue = formatNextTimestamp(index.nextSyncAt, t);
+        const nextSyncText = nextSyncValue != null
+          ? nextSyncValue
+          : (index.syncEnabled ? t('timeUnscheduled') : t('cfgNextSyncOff'));
+        const row = (key, label, value, isError) => h('div', { key, style: styles.statusFieldRow },
+          h('span', { style: styles.statusFieldName }, label),
+          h('span', { style: { ...styles.statusFieldValue, ...(isError ? styles.statusValueError : {}) } }, value),
+        );
+        return h('div', { style: styles.statusBox },
+          h('div', { style: styles.statusLine },
+            h('span', { style: { ...styles.statusDot, background: available ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-tertiary)' } }),
+            h('span', null, running ? tr(t, 'indexRunning', { mode: syncModeLabel(index.runningMode || 'quick', t) }) : t('cfgIndexStatsLabel')),
+          ),
+          available
+            ? null
+            : h('div', { style: { ...styles.helper, color: 'var(--dsw-alias-state-error-primary)' }, role: 'status' }, indexUnavailableText(index, t)),
+          h('div', { style: styles.statusFields },
+            row('stats', t('cfgIndexStatsLabel'), tr(t, 'cfgIndexStats', { indexed: counts.indexed, skipped: counts.skipped, errors: counts.errors, chunks: counts.chunks })),
+            row('last-sync', t('cfgIndexLastSyncLabel'), formatTimestamp(index.lastSyncAt, t)),
+            row('next-sync', t('cfgIndexNextSyncLabel'), nextSyncText),
+            index.lastError ? row('last-error', t('cfgIndexLastErrorLabel'), localizeHostMessage(index.lastError, t), !/^同步完成，但有/.test(String(index.lastError))) : null,
+          ),
+          index.dir ? h('div', { style: styles.helper }, tr(t, 'cfgIndexDir', { dir: index.dir })) : null,
+        );
+      };
+
       const renderStatusSummary = () => {
         if (statusLoading && !status) {
           return h('div', { style: styles.loadingBox, role: 'status' }, t('configSummaryChecking'));
@@ -1093,6 +2016,322 @@ window.__ModuleLoader__.load({
         );
       };
 
+      const renderVectorStatus = () => {
+        const emb = (index && index.embedding) || {};
+        const vectors = typeof emb.vectors === 'number' && isFinite(emb.vectors) ? emb.vectors : 0;
+        const total = typeof emb.vectorsTotal === 'number' && isFinite(emb.vectorsTotal) ? emb.vectorsTotal : 0;
+        const ready = emb.ready === true;
+        const enabled = emb.enabled === true;
+        const keyConfigured = emb.keyConfigured === true;
+        const embError = (index && index.embeddingError) || emb.embeddingError || '';
+        const lines = [];
+        if (!enabled) {
+          lines.push(h('div', { key: 'vec-off', style: styles.helper }, t('cfgVectorDisabled')));
+        } else {
+          lines.push(h('div', { key: 'vec-status', style: styles.statusLine },
+            h('span', { style: { ...styles.statusDot, background: ready ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-tertiary)' } }),
+            h('span', null, tr(t, 'cfgVectorStatus', { vectors, total, state: ready ? t('cfgVectorReady') : t('cfgVectorNotReady') })),
+          ));
+          if (ready) {
+            lines.push(h('div', { key: 'vec-ready', style: styles.helper }, t('cfgVectorReadyHint')));
+          } else {
+            if (!keyConfigured) lines.push(h('div', { key: 'vec-key', style: styles.helper }, t('cfgVectorKeyMissing')));
+            lines.push(h('div', { key: 'vec-pending', style: styles.helper }, t('cfgVectorPending')));
+          }
+          if (embError) {
+            lines.push(h('div', { key: 'vec-error', style: { ...styles.indexErrorText, marginTop: 5 } }, tr(t, 'cfgVectorError', { error: localizeHostMessage(embError, t) })));
+          }
+        }
+        return h('div', { style: styles.statusBox }, lines);
+      };
+
+      const privacyBox = h('div', { style: styles.noteBox },
+        h(Icon, { name: 'info', size: 15, style: { marginTop: 2, flexShrink: 0 } }),
+        h('div', { style: { minWidth: 0 } },
+          h('div', { style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)', marginBottom: 4 } }, t('cfgPrivacyTitle')),
+          h('ul', { style: styles.privacyList },
+            h('li', { style: styles.privacyItem }, t('cfgPrivacyChunks')),
+            h('li', { style: styles.privacyItem }, t('cfgPrivacyLocal')),
+            h('li', { style: styles.privacyItem }, t('cfgPrivacyKey')),
+          ),
+        ),
+      );
+
+      const renderIndexSections = () => {
+        if (!index && indexLoading) {
+          return h('div', { style: styles.cfgSection },
+            h('div', { style: styles.loadingBox, role: 'status' }, t('loading')),
+          );
+        }
+        if (!index) {
+          return h('div', { style: styles.cfgSection },
+            h(ErrorNotice, { text: indexError || t('requestFailed'), onRetry: () => fetchIndex(false), t }),
+          );
+        }
+        const emb = index.embedding || {};
+        const keyConfigured = emb.keyConfigured === true;
+        const keySource = keyConfigured ? sourceLabel(emb.keySource, t) : '';
+        const keyMasked = keyConfigured && typeof emb.keyMasked === 'string' && emb.keyMasked ? emb.keyMasked : '—';
+
+        const syncSection = h('section', { style: styles.cfgSection, 'aria-label': t('cfgSyncSection') },
+          h('h4', { style: styles.cfgSectionTitle }, t('cfgSyncSection')),
+          renderIndexStats(),
+          h('form', { onSubmit: runSaveSync, noValidate: true, style: styles.form, 'aria-label': t('cfgSyncFormLabel') },
+            h('div', { style: styles.field },
+              h('label', { style: styles.checkboxRow, htmlFor: 'dsh-ima-sync-enabled' },
+                h('input', {
+                  id: 'dsh-ima-sync-enabled',
+                  type: 'checkbox',
+                  checked: !!syncForm.syncEnabled,
+                  disabled: anyBusy,
+                  style: styles.checkbox,
+                  onChange: (event) => {
+                    syncDirtyRef.current = true;
+                    setSyncForm((prev) => ({ ...prev, syncEnabled: event.target.checked }));
+                  },
+                }),
+                h('span', { style: styles.checkboxLabel }, t('cfgSyncEnabled')),
+              ),
+              h('div', { style: styles.helper }, t('cfgSyncEnabledHint')),
+            ),
+            h('div', { style: styles.fieldGrid },
+              h('div', { style: styles.gridField },
+                h('label', { htmlFor: 'dsh-ima-sync-interval', style: styles.fieldLabel }, t('cfgSyncInterval')),
+                h('input', {
+                  id: 'dsh-ima-sync-interval',
+                  type: 'number',
+                  min: 5,
+                  max: 1440,
+                  step: 1,
+                  inputMode: 'numeric',
+                  value: syncForm.syncIntervalMinutes,
+                  disabled: anyBusy,
+                  style: styles.input,
+                  onChange: (event) => {
+                    syncDirtyRef.current = true;
+                    setSyncForm((prev) => ({ ...prev, syncIntervalMinutes: event.target.value }));
+                  },
+                }),
+                h('div', { style: styles.helper }, t('cfgSyncIntervalHint')),
+              ),
+              h('div', { style: styles.gridField },
+                h('label', { htmlFor: 'dsh-ima-deep-interval', style: styles.fieldLabel }, t('cfgDeepInterval')),
+                h('input', {
+                  id: 'dsh-ima-deep-interval',
+                  type: 'number',
+                  min: 0,
+                  max: 168,
+                  step: 1,
+                  inputMode: 'numeric',
+                  value: syncForm.deepSyncHours,
+                  disabled: anyBusy,
+                  style: styles.input,
+                  onChange: (event) => {
+                    syncDirtyRef.current = true;
+                    setSyncForm((prev) => ({ ...prev, deepSyncHours: event.target.value }));
+                  },
+                }),
+                h('div', { style: styles.helper }, t('cfgDeepIntervalHint')),
+              ),
+            ),
+            h('div', { style: styles.formActions },
+              h('button', {
+                type: 'button',
+                style: btn(styles.secondaryButton, anyBusy || !index || index.available === false || indexRunningConfig),
+                disabled: anyBusy || !index || index.available === false || indexRunningConfig,
+                onClick: runConfigSync,
+              }, indexRunningConfig || syncActionBusy ? t('cfgSyncing') : t('cfgSyncNow')),
+              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy), disabled: anyBusy }, syncBusy || reloadBusy ? t('saving') : t('cfgSaveSync')),
+            ),
+            renderMessage(syncMessage),
+          ),
+        );
+
+        const embeddingSection = h('section', { style: styles.cfgSection, 'aria-label': t('cfgEmbeddingSection') },
+          h('h4', { style: styles.cfgSectionTitle }, t('cfgEmbeddingSection')),
+          h('form', { onSubmit: runSaveEmbedding, noValidate: true, style: styles.form, 'aria-label': t('cfgEmbeddingFormLabel') },
+            h('div', { style: styles.field },
+              h('label', { style: styles.checkboxRow, htmlFor: 'dsh-ima-embedding-enabled' },
+                h('input', {
+                  id: 'dsh-ima-embedding-enabled',
+                  type: 'checkbox',
+                  checked: !!embeddingForm.embeddingEnabled,
+                  disabled: anyBusy,
+                  style: styles.checkbox,
+                  onChange: (event) => {
+                    embeddingDirtyRef.current = true;
+                    setEmbeddingForm((prev) => ({ ...prev, embeddingEnabled: event.target.checked }));
+                  },
+                }),
+                h('span', { style: styles.checkboxLabel }, t('cfgEmbeddingEnabled')),
+              ),
+            ),
+            h('div', { style: styles.field },
+              h('label', { htmlFor: 'dsh-ima-embedding-base-url', style: styles.fieldLabel }, t('cfgEmbeddingBaseUrl')),
+              h('input', {
+                id: 'dsh-ima-embedding-base-url',
+                type: 'text',
+                value: embeddingForm.baseUrl,
+                placeholder: t('cfgEmbeddingBaseUrlPlaceholder'),
+                autoComplete: 'off',
+                spellCheck: false,
+                autoCapitalize: 'off',
+                disabled: anyBusy,
+                style: styles.input,
+                onChange: (event) => {
+                  embeddingDirtyRef.current = true;
+                  setEmbeddingForm((prev) => ({ ...prev, baseUrl: event.target.value }));
+                },
+              }),
+              h('div', { style: styles.helper }, t('cfgEmbeddingBaseUrlExample')),
+            ),
+            h('div', { style: styles.field },
+              h('label', { htmlFor: 'dsh-ima-embedding-model', style: styles.fieldLabel }, t('cfgEmbeddingModel')),
+              h('input', {
+                id: 'dsh-ima-embedding-model',
+                type: 'text',
+                value: embeddingForm.model,
+                placeholder: t('cfgEmbeddingModelPlaceholder'),
+                autoComplete: 'off',
+                spellCheck: false,
+                autoCapitalize: 'off',
+                disabled: anyBusy,
+                style: styles.input,
+                onChange: (event) => {
+                  embeddingDirtyRef.current = true;
+                  setEmbeddingForm((prev) => ({ ...prev, model: event.target.value }));
+                },
+              }),
+            ),
+            h('div', { style: styles.fieldGrid },
+              h('div', { style: styles.gridField },
+                h('label', { htmlFor: 'dsh-ima-embedding-dimensions', style: styles.fieldLabel }, t('cfgEmbeddingDimensions')),
+                h('input', {
+                  id: 'dsh-ima-embedding-dimensions',
+                  type: 'number',
+                  min: 0,
+                  max: 8192,
+                  step: 1,
+                  inputMode: 'numeric',
+                  value: embeddingForm.dimensions,
+                  disabled: anyBusy,
+                  style: styles.input,
+                  onChange: (event) => {
+                    embeddingDirtyRef.current = true;
+                    setEmbeddingForm((prev) => ({ ...prev, dimensions: event.target.value }));
+                  },
+                }),
+                h('div', { style: styles.helper }, t('cfgEmbeddingDimensionsHint')),
+              ),
+              h('div', { style: styles.gridField },
+                h('label', { htmlFor: 'dsh-ima-embedding-batch-size', style: styles.fieldLabel }, t('cfgEmbeddingBatchSize')),
+                h('input', {
+                  id: 'dsh-ima-embedding-batch-size',
+                  type: 'number',
+                  min: 1,
+                  max: 64,
+                  step: 1,
+                  inputMode: 'numeric',
+                  value: embeddingForm.batchSize,
+                  disabled: anyBusy,
+                  style: styles.input,
+                  onChange: (event) => {
+                    embeddingDirtyRef.current = true;
+                    setEmbeddingForm((prev) => ({ ...prev, batchSize: event.target.value }));
+                  },
+                }),
+                h('div', { style: styles.helper }, t('cfgEmbeddingBatchSizeHint')),
+              ),
+              h('div', { style: styles.gridField },
+                h('label', { htmlFor: 'dsh-ima-embedding-timeout', style: styles.fieldLabel }, t('cfgEmbeddingTimeout')),
+                h('input', {
+                  id: 'dsh-ima-embedding-timeout',
+                  type: 'number',
+                  min: 1000,
+                  max: 120000,
+                  step: 100,
+                  inputMode: 'numeric',
+                  value: embeddingForm.timeoutMs,
+                  disabled: anyBusy,
+                  style: styles.input,
+                  onChange: (event) => {
+                    embeddingDirtyRef.current = true;
+                    setEmbeddingForm((prev) => ({ ...prev, timeoutMs: event.target.value }));
+                  },
+                }),
+                h('div', { style: styles.helper }, t('cfgEmbeddingTimeoutHint')),
+              ),
+            ),
+            h('div', { style: styles.formActions },
+              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy), disabled: anyBusy }, embeddingBusy || reloadBusy ? t('saving') : t('cfgSaveEmbedding')),
+              h('button', { type: 'button', style: btn(styles.secondaryButton, anyBusy), disabled: anyBusy, onClick: runTestEmbedding }, embTestBusy ? t('cfgTestingEmbedding') : t('cfgTestEmbedding')),
+            ),
+            h('div', { style: styles.helper }, t('cfgEmbeddingTestHint')),
+            renderMessage(embeddingMessage),
+            renderMessage(embTestMessage),
+          ),
+          h('form', { onSubmit: runSaveKey, noValidate: true, style: styles.cfgSubSection, 'aria-label': t('cfgEmbeddingKeyLabel') },
+            h('h5', { style: styles.cfgSubTitle }, t('cfgEmbeddingKeyLabel')),
+            h('div', { style: styles.keyStatusText, role: 'status' },
+              keyConfigured ? tr(t, 'cfgKeyStatusConfigured', { source: keySource, masked: keyMasked }) : t('cfgKeyNotConfigured'),
+            ),
+            h('div', { style: { ...styles.field, marginTop: 8 } },
+              h('label', { htmlFor: 'dsh-ima-embedding-key', style: styles.fieldLabel }, t('cfgEmbeddingKeyLabel')),
+              h('div', { style: styles.inputRow },
+                h('input', {
+                  id: 'dsh-ima-embedding-key',
+                  type: showEmbKey ? 'text' : 'password',
+                  value: embKey,
+                  placeholder: keyConfigured ? t('cfgEmbeddingKeyPlaceholderConfigured') : t('cfgEmbeddingKeyPlaceholder'),
+                  autoComplete: 'off',
+                  spellCheck: false,
+                  autoCapitalize: 'off',
+                  disabled: anyBusy,
+                  style: { ...styles.input, flex: '1 1 auto', minWidth: 0, width: 'auto' },
+                  onChange: (event) => {
+                    setEmbKey(event.target.value);
+                    if (keyMessage) setKeyMessage(null);
+                  },
+                }),
+                h('button', {
+                  type: 'button',
+                  style: btn(styles.eyeButton, anyBusy),
+                  'aria-label': showEmbKey ? t('hideApiKey') : t('showApiKey'),
+                  title: showEmbKey ? t('hideApiKey') : t('showApiKey'),
+                  'aria-pressed': showEmbKey,
+                  disabled: anyBusy,
+                  onClick: () => setShowEmbKey((value) => !value),
+                }, h(Icon, { name: showEmbKey ? 'eye-off' : 'eye', size: 17 })),
+              ),
+              h('div', { style: styles.helper }, t('cfgKeyNotNeeded')),
+            ),
+            h('div', { style: styles.formActions },
+              h('button', { type: 'submit', style: btn(styles.secondaryButton, anyBusy || embKey.trim() === ''), disabled: anyBusy || embKey.trim() === '' }, keyBusy ? t('cfgSavingKey') : t('cfgSaveKey')),
+              keyConfigured && !keyConfirm
+                ? h('button', { type: 'button', style: btn(styles.dangerOutlineButton, anyBusy), disabled: anyBusy, onClick: () => { setKeyMessage(null); setKeyConfirm(true); } }, t('cfgClearKey'))
+                : null,
+            ),
+            keyConfirm
+              ? h('div', { style: styles.confirmBox, role: 'group', 'aria-label': t('cfgKeyClearConfirm') },
+                  h('span', { style: styles.confirmText }, t('cfgKeyClearConfirm')),
+                  h('div', { style: styles.confirmActions },
+                    h('button', { type: 'button', style: btn(styles.dangerButton, anyBusy), disabled: anyBusy, onClick: runClearKey }, keyBusy ? t('cfgClearingKey') : t('cfgKeyClearConfirmYes')),
+                    h('button', { type: 'button', style: btn(styles.secondaryButton, anyBusy), disabled: anyBusy, onClick: () => setKeyConfirm(false) }, t('cancel')),
+                  ),
+                )
+              : null,
+            renderMessage(keyMessage),
+          ),
+          h('div', { style: styles.cfgSubSection },
+            h('h5', { style: styles.cfgSubTitle }, t('cfgVectorStatusTitle')),
+            renderVectorStatus(),
+          ),
+          privacyBox,
+        );
+
+        return h('div', null, syncSection, embeddingSection);
+      };
+
       const help = h('div', { style: styles.configHelp },
         h('div', { style: styles.helpTitle }, t('configWhereTitle')),
         h('p', { style: styles.helpText },
@@ -1112,7 +2351,9 @@ window.__ModuleLoader__.load({
             }, message.text)
           : null;
 
-        body = h('form', { onSubmit: handleSubmit, noValidate: true, style: styles.form },
+        const credentialsSection = h('section', { 'aria-label': t('cfgCredentialsSection') },
+          h('h4', { style: styles.cfgSectionTitle }, t('cfgCredentialsSection')),
+          h('form', { onSubmit: handleSubmit, noValidate: true, style: styles.form },
           renderStatusSummary(),
           status.writable === false
             ? h('div', { style: styles.warnBox, role: 'note' },
@@ -1185,9 +2426,12 @@ window.__ModuleLoader__.load({
               )
             : null,
           messageBox,
+          ),
+          help,
         );
+        body = h('div', null, credentialsSection, renderIndexSections());
       } else if (statusError) {
-        body = h(ErrorNotice, { text: statusError, onRetry: fetchStatus, t });
+        body = h(ErrorNotice, { text: statusError, onRetry: retryAll, t });
       } else {
         body = h('div', { style: styles.loadingBox, role: 'status' }, t('configSummaryChecking'));
       }
@@ -1198,19 +2442,18 @@ window.__ModuleLoader__.load({
             h('h3', { style: styles.configCardTitle }, t('configTitle')),
           ),
           body,
-          help,
         );
       }
-      return h('div', null, body, help);
+      return h('div', null, body);
     }
 
-    function ConfigDialog({ ctx, t, onClose, onStatusChange }) {
+    function ConfigDialog({ ctx, t, onClose, onStatusChange, onIndexChange }) {
       const [busy, setBusy] = useState(false);
       useEffect(() => {
         if (busy) setBusy(false);
       }, []);
-      return h(Modal, { title: t('configTitle'), onClose, busy, t, width: 560 },
-        h(ConfigForm, { ctx, t, mode: 'dialog', onStatusChange, onBusyChange: setBusy }),
+      return h(Modal, { title: t('configTitle'), onClose, busy, t, width: 640 },
+        h(ConfigForm, { ctx, t, mode: 'dialog', onStatusChange, onBusyChange: setBusy, onIndexChange }),
       );
     }
 
@@ -1376,6 +2619,7 @@ window.__ModuleLoader__.load({
                 setUrlsText(event.target.value);
                 if (error) setError(null);
               },
+              'data-autofocus': 'true',
               onKeyDown: (event) => {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                   event.preventDefault();
@@ -1415,10 +2659,22 @@ window.__ModuleLoader__.load({
       const readerSeq = useRef(0);
       const bannerSeq = useRef(0);
       const bannerTimer = useRef(null);
+      const indexSeq = useRef(0);
+      const prevRunningRef = useRef(false);
+      const importTimersRef = useRef([]);
+      const syncBusyRef = useRef(false);
+      const finishSyncRef = useRef(null);
+      const modeTouchedRef = useRef(false);
 
       const [status, setStatus] = useState(null);
       const [statusLoading, setStatusLoading] = useState(true);
       const [statusError, setStatusError] = useState(null);
+      const [index, setIndex] = useState(null);
+      const [indexLoading, setIndexLoading] = useState(true);
+      const [indexError, setIndexError] = useState(null);
+      const [searchMode, setSearchMode] = useState('title');
+      const [syncBusy, setSyncBusy] = useState(false);
+      const [rebuildConfirm, setRebuildConfirm] = useState(false);
 
       const [kbInput, setKbInput] = useState('');
       const [kbQuery, setKbQuery] = useState('');
@@ -1450,7 +2706,11 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         alive.current = true;
-        return () => { alive.current = false; };
+        return () => {
+          alive.current = false;
+          for (const timer of importTimersRef.current) clearTimeout(timer);
+          importTimersRef.current = [];
+        };
       }, []);
 
       useEffect(() => () => {
@@ -1502,6 +2762,123 @@ window.__ModuleLoader__.load({
           return null;
         }
       }, [t, showBanner]);
+
+      const loadIndexStatus = useCallback(async (silent) => {
+        const id = ++indexSeq.current;
+        if (!silent) {
+          setIndexLoading(true);
+          setIndexError(null);
+        }
+        try {
+          const data = await post('indexStatus');
+          if (!alive.current || id !== indexSeq.current) return null;
+          if (!data || !data.index) {
+            if (!silent) {
+              setIndexError(t('requestFailed'));
+              setIndexLoading(false);
+            }
+            return null;
+          }
+          const idx = data.index;
+          const wasRunning = prevRunningRef.current;
+          prevRunningRef.current = !!idx.running;
+          setIndex(idx);
+          setIndexError(null);
+          setIndexLoading(false);
+          if (wasRunning && !idx.running) {
+            const finish = finishSyncRef.current;
+            if (finish) finish(idx).catch(() => {});
+          }
+          return idx;
+        } catch (err) {
+          if (!alive.current || id !== indexSeq.current) return null;
+          if (!silent) {
+            setIndexError(errorText(err, t));
+            setIndexLoading(false);
+          }
+          return null;
+        }
+      }, [t]);
+
+      const applyIndexSnapshot = useCallback((idx, meta) => {
+        if (!idx) return;
+        indexSeq.current += 1;
+        const expectSync = !!(meta && meta.expectSync);
+        const wasRunning = prevRunningRef.current || (expectSync && !idx.running);
+        prevRunningRef.current = !!idx.running;
+        setIndex(idx);
+        setIndexError(null);
+        setIndexLoading(false);
+        if (wasRunning && !idx.running) {
+          const finish = finishSyncRef.current;
+          if (finish) finish(idx).catch(() => {});
+        }
+      }, []);
+
+      const startSync = useCallback(async (mode, rebuild, quiet) => {
+        if (syncBusyRef.current) return;
+        if (index && index.available === false) return;
+        syncBusyRef.current = true;
+        setSyncBusy(true);
+        setRebuildConfirm(false);
+        try {
+          const params = rebuild ? { mode: 'deep', rebuild: true } : { mode: mode === 'deep' ? 'deep' : 'quick' };
+          const res = await post('startSync', params);
+          if (!alive.current) return;
+          const idx = (res && res.index) || null;
+          const usedMode = (res && res.mode) || params.mode;
+          if (idx) {
+            const wasRunning = prevRunningRef.current;
+            const running = !!idx.running;
+            prevRunningRef.current = running;
+            setIndex(idx);
+            setIndexError(null);
+            setIndexLoading(false);
+            if (!running && (wasRunning || (res && res.started))) {
+              const finish = finishSyncRef.current;
+              if (finish) await finish(idx);
+            }
+          }
+          if (res && res.alreadyRunning) {
+            if (!quiet) showBanner('info', t('syncAlreadyRunning'));
+          } else if (res && res.started) {
+            if (!quiet) showBanner('info', tr(t, 'syncStarted', { mode: syncModeLabel(usedMode, t) }));
+          }
+          if (!idx || idx.running) await loadIndexStatus(true);
+        } catch (err) {
+          if (!alive.current) return;
+          showBanner('error', tr(t, 'syncStartFailed', { error: errorText(err, t) }));
+        } finally {
+          syncBusyRef.current = false;
+          if (alive.current) setSyncBusy(false);
+        }
+      }, [index, showBanner, t, loadIndexStatus]);
+
+      const indexRunning = !!(index && index.running);
+
+      useEffect(() => {
+        if (!indexRunning) return undefined;
+        const timer = setInterval(() => {
+          loadIndexStatus(true);
+        }, SYNC_POLL_MS);
+        return () => clearInterval(timer);
+      }, [indexRunning, loadIndexStatus]);
+
+      useEffect(() => {
+        if (!index || modeTouchedRef.current || search || reader || titleInput.trim() !== '') return;
+        const next = defaultSearchMode(index);
+        if (next !== searchMode) setSearchMode(next);
+      }, [index, search, reader, titleInput, searchMode]);
+
+      useEffect(() => {
+        if (!index || searchMode !== 'semantic' || embeddingReady(index)) return;
+        searchSeq.current += 1;
+        readerSeq.current += 1;
+        setSearch(null);
+        setReader(null);
+        setTitleInput('');
+        setSearchMode(defaultSearchMode(index));
+      }, [index, searchMode]);
 
       const loadKbs = useCallback(async (query, append, cursor) => {
         const id = ++kbSeq.current;
@@ -1578,14 +2955,56 @@ window.__ModuleLoader__.load({
         }
       }, [t]);
 
-      const performSearch = useCallback(async (kbId, query, append, cursor) => {
+      const performSearch = useCallback(async (kbId, query, append, cursor, mode) => {
         const q = String(query || '').trim();
         if (!kbId || !q) return;
+        const kind = mode === 'content' || mode === 'semantic' ? mode : 'title';
         const id = ++searchSeq.current;
+        if (kind !== 'title') {
+          if (append) return;
+          setSearch({
+            query: q, mode: kind, items: [], isEnd: true, nextCursor: '',
+            loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+          });
+          try {
+            const params = {
+              knowledgeBaseId: kbId,
+              query: q,
+              limit: CONTENT_SEARCH_LIMIT,
+              mode: kind === 'semantic' ? 'hybrid' : 'local',
+            };
+            const data = await post('searchContent', params);
+            if (!alive.current || id !== searchSeq.current) return;
+            const rawList = data && Array.isArray(data.items) ? data.items : [];
+            const list = rawList.map(normalizeContentItem).filter(Boolean);
+            const degradedReason = data && typeof data.degraded === 'string' ? data.degraded.trim() : '';
+            setSearch({
+              query: q,
+              mode: kind,
+              items: list,
+              isEnd: true,
+              nextCursor: '',
+              loading: false,
+              loadingMore: false,
+              error: null,
+              degraded: !!(data && (data.degraded === true || degradedReason)),
+              degradedReason,
+              hint: data && typeof data.hint === 'string' ? data.hint : '',
+              total: data && typeof data.total === 'number' && isFinite(data.total) ? data.total : list.length,
+            });
+          } catch (err) {
+            if (!alive.current || id !== searchSeq.current) return;
+            setSearch((prev) => (prev ? { ...prev, loading: false, loadingMore: false, error: errorText(err, t) } : prev));
+          }
+          return;
+        }
         if (append) {
           setSearch((prev) => (prev ? { ...prev, loadingMore: true, error: null } : prev));
         } else {
-          setSearch({ query: q, items: [], isEnd: true, nextCursor: '', loading: true, loadingMore: false, error: null });
+          setSearch({
+            query: q, mode: 'title', items: [], isEnd: true, nextCursor: '',
+            loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+          });
         }
         try {
           const params = { knowledgeBaseId: kbId, query: q };
@@ -1594,10 +3013,14 @@ window.__ModuleLoader__.load({
           if (!alive.current || id !== searchSeq.current) return;
           const list = Array.isArray(data.items) ? data.items : [];
           setSearch((prev) => {
-            const base = prev || { query: q, items: [], isEnd: true, nextCursor: '', loading: true, loadingMore: false, error: null };
+            const base = prev || {
+              query: q, mode: 'title', items: [], isEnd: true, nextCursor: '',
+              loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+            };
             return {
               ...base,
               query: q,
+              mode: 'title',
               items: mergeUnique(append ? base.items : [], list, append),
               isEnd: data.isEnd !== false,
               nextCursor: typeof data.nextCursor === 'string' ? data.nextCursor : '',
@@ -1638,17 +3061,32 @@ window.__ModuleLoader__.load({
         setTitleInput('');
       }, []);
 
+      const selectMode = useCallback((mode) => {
+        if (mode !== 'title' && mode !== 'content' && mode !== 'semantic') return;
+        if (mode === 'semantic' && !embeddingReady(index)) return;
+        if (mode === searchMode) return;
+        modeTouchedRef.current = true;
+        searchSeq.current += 1;
+        readerSeq.current += 1;
+        setSearch(null);
+        setReader(null);
+        setTitleInput('');
+        setSearchMode(mode);
+      }, [searchMode, index]);
+
       const startSearch = useCallback((rawQuery) => {
         const q = String(rawQuery || '').trim();
         if (!selectedKb || !q) return;
         readerSeq.current += 1;
         setReader(null);
         setBanner(null);
-        performSearch(selectedKb.id, q, false, '');
-      }, [selectedKb, performSearch]);
+        const mode = searchMode === 'semantic' && !embeddingReady(index) ? defaultSearchMode(index) : searchMode;
+        performSearch(selectedKb.id, q, false, '', mode);
+      }, [selectedKb, performSearch, searchMode, index]);
 
       const openKb = useCallback((kb) => {
         if (!kb || kb.id == null) return;
+        setRebuildConfirm(false);
         if (selectedKb && String(selectedKb.id) === String(kb.id)) {
           if (search || reader) {
             searchSeq.current += 1;
@@ -1724,6 +3162,7 @@ window.__ModuleLoader__.load({
         setSearch(null);
         setTitleInput('');
         setReader(null);
+        setRebuildConfirm(false);
         if (clearQuery) {
           setKbInput('');
           setKbQuery('');
@@ -1776,7 +3215,18 @@ window.__ModuleLoader__.load({
           setFolderId(null);
           loadItems(selectedKb.id, null, false, '');
         }
-      }, [selectedKb, showBanner, t, loadItems]);
+        if (index && index.syncEnabled === true && index.available !== false && !index.running) {
+          // The Host queues a quick sync after import (~0.5 s, or right after a running sync finishes).
+          // Poll for it so the index bar shows progress and the completion banner appears.
+          prevRunningRef.current = true;
+          for (const delay of [1200, 3600]) {
+            const timer = setTimeout(() => {
+              if (alive.current) loadIndexStatus(true);
+            }, delay);
+            importTimersRef.current.push(timer);
+          }
+        }
+      }, [selectedKb, showBanner, t, loadItems, index, loadIndexStatus]);
 
       const handleItemClick = useCallback((item) => {
         if (!item) return;
@@ -1792,17 +3242,17 @@ window.__ModuleLoader__.load({
       }, [openFolder, openReader, showBanner, t]);
 
       const retryInitial = useCallback(async () => {
-        const data = await loadStatus(false);
+        const [data] = await Promise.all([loadStatus(false), loadIndexStatus(false)]);
         if (!alive.current || !data) return;
         if (data.configured) await loadKbs(kbQuery, false, '');
-      }, [loadStatus, loadKbs, kbQuery]);
+      }, [loadStatus, loadIndexStatus, loadKbs, kbQuery]);
 
       const refreshCurrent = useCallback(async () => {
         if (refreshing) return;
         setRefreshing(true);
         setBanner(null);
         try {
-          const next = await loadStatus(true);
+          const [next] = await Promise.all([loadStatus(true), loadIndexStatus(false)]);
           if (!alive.current || !next) return;
           if (!next.configured) {
             resetBrowsing(true);
@@ -1813,24 +3263,24 @@ window.__ModuleLoader__.load({
           } else if (reader) {
             await openReader(reader.item);
           } else if (search) {
-            await performSearch(selectedKb.id, search.query, false, '');
+            await performSearch(selectedKb.id, search.query, false, '', search.mode || 'title');
           } else {
             await loadItems(selectedKb.id, folderId, false, '');
           }
         } finally {
           if (alive.current) setRefreshing(false);
         }
-      }, [refreshing, loadStatus, selectedKb, reader, search, folderId, kbQuery, loadKbs, openReader, performSearch, loadItems, resetBrowsing]);
+      }, [refreshing, loadStatus, loadIndexStatus, selectedKb, reader, search, folderId, kbQuery, loadKbs, openReader, performSearch, loadItems, resetBrowsing]);
 
       useEffect(() => {
         alive.current = true;
         (async () => {
-          const data = await loadStatus(false);
+          const [data] = await Promise.all([loadStatus(false), loadIndexStatus(false)]);
           if (!alive.current || !data) return;
           if (data.configured) await loadKbs('', false, '');
         })();
         return () => { alive.current = false; };
-      }, [loadStatus, loadKbs]);
+      }, [loadStatus, loadIndexStatus, loadKbs]);
 
       const submitKbSearch = useCallback(() => {
         loadKbs(kbInput.trim(), false, '');
@@ -1848,6 +3298,30 @@ window.__ModuleLoader__.load({
           setTitleInput('');
         }
       }, [search, exitSearch]);
+
+      finishSyncRef.current = async (idx) => {
+        const lastError = idx && idx.lastError ? String(idx.lastError) : '';
+        const partial = /^同步完成，但有/.test(lastError);
+        if (lastError && !partial) {
+          showBanner('error', tr(t, 'syncFailedBanner', { error: localizeHostMessage(lastError, t) }));
+        } else {
+          const counts = indexCounts(idx);
+          const partialMatch = lastError.match(/^同步完成，但有 (\d+) 个文档失败/);
+          const failed = partialMatch ? Number(partialMatch[1]) : counts.errors;
+          const key = counts.errors > 0 || partial ? 'syncCompleteBannerErrors' : 'syncCompleteBanner';
+          showBanner(partial || counts.errors > 0 ? 'warning' : 'success', tr(t, key, { indexed: counts.indexed, chunks: counts.chunks, errors: failed }));
+        }
+        if (search && selectedKb && search.query) {
+          const currentMode = search.mode || 'title';
+          const effectiveMode = currentMode === 'semantic' && !embeddingReady(idx) ? defaultSearchMode(idx) : currentMode;
+          if (effectiveMode !== searchMode) setSearchMode(effectiveMode);
+          await performSearch(selectedKb.id, search.query, false, '', effectiveMode);
+        } else if (!selectedKb) {
+          await loadKbs(kbQuery, false, '');
+        } else if (!reader) {
+          await loadItems(selectedKb.id, folderId, false, '');
+        }
+      };
 
       const openConfig = useCallback(() => setConfigOpen(true), []);
       const closeConfig = useCallback(() => setConfigOpen(false), []);
@@ -1874,6 +3348,33 @@ window.__ModuleLoader__.load({
           ),
           h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
           h(Icon, { name: 'chevron-right', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', flexShrink: 0 } }),
+        );
+      };
+
+      const renderContentRow = (item, index) => {
+        const title = (item && (item.title || item.id)) || t('untitled');
+        const type = item ? item.type : undefined;
+        const badge = matchedByBadge(item && item.matchedBy, t);
+        const snippet = item && typeof item.snippet === 'string' ? item.snippet.trim() : '';
+        const itemPath = item && typeof item.path === 'string' ? item.path.trim() : '';
+        return h('button', {
+          key: item && item.id != null ? String(item.id) : 'content-row-' + index,
+          type: 'button',
+          style: styles.resultRow,
+          title: tr(t, 'openResultAria', { title }),
+          onClick: () => handleItemClick(item),
+        },
+          h('span', { style: styles.resultHeader },
+            h(Icon, { name: itemIconName(type), size: 18, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0 } }),
+            h('span', { style: styles.resultTitle }, title),
+            badge ? h('span', { style: styles.matchBadge, 'aria-label': tr(t, 'matchedByLabel', { match: badge }) }, badge) : null,
+            h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
+          ),
+          snippet ? h('span', { style: styles.resultSnippet, title: t('snippetLabel') }, snippet) : null,
+          itemPath ? h('span', { style: styles.resultMeta },
+            h(Icon, { name: 'folder', size: 13, style: { flexShrink: 0 } }),
+            h('span', { style: styles.resultPath, title: tr(t, 'folderPathLabel', { path: itemPath }) }, itemPath),
+          ) : null,
         );
       };
 
@@ -1997,9 +3498,112 @@ window.__ModuleLoader__.load({
         return parts;
       };
 
+      const renderIndexBar = () => {
+        if (!index && indexLoading) {
+          return h('div', { key: 'index-bar', style: styles.indexBarWrap },
+            h('div', { style: styles.indexBar, role: 'status' }, t('indexLoading')),
+          );
+        }
+        if (!index) {
+          return h('div', { key: 'index-bar', style: styles.indexBarWrap },
+            h('div', { style: styles.indexBar },
+              h('div', { style: { ...styles.indexBarMain, color: 'var(--dsw-alias-state-error-primary)' }, role: 'status' },
+                tr(t, 'indexStatusError', { error: indexError || t('requestFailed') }),
+              ),
+              h('div', { style: styles.indexActions },
+                h('button', { type: 'button', style: styles.smallButton, onClick: () => loadIndexStatus(false) },
+                  h(Icon, { name: 'refresh', size: 13 }), t('retry')),
+              ),
+            ),
+          );
+        }
+        const counts = indexCounts(index);
+        const available = index.available !== false;
+        const running = !!index.running;
+        const busy = running || syncBusy;
+        const lastSyncText = formatTimestamp(index.lastSyncAt, t);
+        const nextSyncText = formatNextTimestamp(index.nextSyncAt, t) || '';
+        const mainLines = [];
+        if (!available) {
+          mainLines.push(h('div', { key: 'unavailable', style: styles.indexErrorText, role: 'status' }, indexUnavailableText(index, t)));
+        } else {
+          mainLines.push(h('div', { key: 'summary', style: styles.indexSummary },
+            tr(t, 'indexSummary', { indexed: counts.indexed, skipped: counts.skipped, chunks: counts.chunks, lastSync: lastSyncText }),
+          ));
+          if (nextSyncText !== '') {
+            mainLines.push(h('div', { key: 'next', style: styles.indexNext }, tr(t, 'indexNextSync', { next: nextSyncText })));
+          }
+          if (running) {
+            mainLines.push(h('div', { key: 'running', style: styles.indexRunningText },
+              h(Icon, { name: 'refresh', size: 13 }),
+              tr(t, 'indexRunning', { mode: syncModeLabel(index.runningMode || 'quick', t) }),
+            ));
+          }
+          if (!running && index.lastError) {
+            const partial = /^同步完成，但有/.test(String(index.lastError));
+            mainLines.push(h('div', { key: 'last-error', style: partial ? styles.indexNext : styles.indexErrorText, role: 'status' },
+              localizeHostMessage(String(index.lastError), t),
+            ));
+          }
+        }
+        const parts = [
+          h('div', { key: 'index-bar-main', style: styles.indexBar },
+            h('div', { style: styles.indexBarMain }, mainLines),
+            h('div', { style: styles.indexActions, role: 'group', 'aria-label': t('indexTitle') },
+              h('button', {
+                type: 'button',
+                style: btn(styles.smallButton, !available || busy),
+                disabled: !available || busy,
+                onClick: () => startSync('quick', false),
+              }, t('syncNow')),
+              h('button', {
+                type: 'button',
+                style: btn(styles.smallButton, !available || busy),
+                disabled: !available || busy,
+                title: t('syncDeepHelper'),
+                onClick: () => startSync('deep', false),
+              }, t('syncDeep')),
+              h('button', {
+                type: 'button',
+                style: btn(styles.smallButton, !available || busy),
+                disabled: !available || busy,
+                title: t('rebuildHelper'),
+                'aria-expanded': rebuildConfirm,
+                'aria-controls': 'index-rebuild-confirm',
+                onClick: () => setRebuildConfirm((value) => !value),
+              }, t('syncRebuild')),
+            ),
+          ),
+        ];
+        parts.push(h('div', { key: 'index-helper', style: styles.indexNext }, t('indexButtonsHelper')));
+        if (rebuildConfirm) {
+          parts.push(h('div', {
+            key: 'rebuild-confirm',
+            id: 'index-rebuild-confirm',
+            style: { ...styles.confirmBox, marginTop: 8, marginBottom: 0 },
+            role: 'group',
+            'aria-label': t('rebuildConfirm'),
+          },
+            h('span', { style: styles.confirmText }, t('rebuildConfirm')),
+            h('div', { style: styles.confirmActions },
+              h('button', {
+                type: 'button',
+                style: btn(styles.dangerButton, !available || busy),
+                disabled: !available || busy,
+                onClick: () => startSync('deep', true),
+              }, t('rebuildConfirmYes')),
+              h('button', { type: 'button', style: styles.secondaryButton, onClick: () => setRebuildConfirm(false) }, t('cancel')),
+            ),
+          ));
+        }
+        return h('div', { key: 'index-bar', style: styles.indexBarWrap }, parts);
+      };
+
       const renderSearch = () => {
         const current = search;
         if (!current) return null;
+        const mode = current.mode || 'title';
+        const rerun = () => performSearch(selectedKb.id, current.query, false, '', mode);
         const parts = [
           h('div', { key: 'search-bar', style: styles.searchBar },
             h('span', { style: styles.searchResultLabel },
@@ -2012,29 +3616,67 @@ window.__ModuleLoader__.load({
             ),
           ),
         ];
+        if (mode !== 'title' && !current.loading && !current.error && current.items.length > 0) {
+          parts.push(h('div', { key: 'search-limit', style: styles.indexNext }, tr(t, 'searchLimitNote', { limit: CONTENT_SEARCH_LIMIT })));
+        }
+        if (mode !== 'title' && current.degraded) {
+          const reason = current.degradedReason ? localizeHostMessage(current.degradedReason, t) : '';
+          parts.push(h('div', { key: 'search-degraded', style: styles.warnBox, role: 'status' },
+            h(Icon, { name: 'alert', size: 15, style: { marginTop: 2, flexShrink: 0 } }),
+            h('span', null, reason ? tr(t, 'degradedBanner', { reason }) : t('degradedNoReason')),
+          ));
+        }
         if (current.loading) {
           parts.push(h('div', { key: 'search-loading', style: styles.loadingBox, role: 'status' }, t('searching')));
         } else if (current.error && current.items.length === 0) {
-          parts.push(h(ErrorNotice, { key: 'search-error', text: current.error, onRetry: () => performSearch(selectedKb.id, current.query, false, ''), t }));
+          parts.push(h(ErrorNotice, { key: 'search-error', text: current.error, onRetry: rerun, t }));
         } else if (current.items.length === 0) {
-          parts.push(h('div', { key: 'search-empty', style: styles.emptyBox },
-            h('div', { style: styles.emptyTitle }, t('searchEmpty')),
-            h('div', null, t('searchEmptyHint')),
-          ));
+          if (mode === 'title') {
+            parts.push(h('div', { key: 'search-empty', style: styles.emptyBox },
+              h('div', { style: styles.emptyTitle }, t('searchEmpty')),
+              h('div', null, t('searchEmptyHint')),
+            ));
+          } else {
+            const hostHint = current.hint ? localizeHostMessage(current.hint, t) : '';
+            const emptyIndex = indexCounts(index).indexed === 0 || /^本地索引为空|^The local index is empty/.test(current.hint || '');
+            const canSync = !!index && index.available !== false && !index.running && !syncBusy;
+            parts.push(h('div', { key: 'search-empty', style: styles.emptyBox, role: 'status' },
+              h('div', { style: styles.emptyTitle }, emptyIndex ? t('searchEmptyContent') : t('searchEmptyNoMatch')),
+              h('div', null, hostHint || (emptyIndex ? t('searchEmptyContentHint') : t('searchEmptyNoMatchHint'))),
+              emptyIndex && canSync
+                ? h('div', { style: styles.emptyActions },
+                    h('button', { type: 'button', style: styles.secondaryButton, onClick: () => startSync('quick', false) },
+                      h(Icon, { name: 'refresh', size: 14 }), t('syncNow')),
+                  )
+                : null,
+            ));
+          }
         } else {
-          parts.push(h('div', { key: 'search-list', style: styles.itemList }, current.items.map((item, index) => renderItemRow(item, index, true))));
+          if (mode !== 'title' && current.hint) {
+            parts.push(h('div', { key: 'search-hint', style: styles.warnBox, role: 'status' },
+              h(Icon, { name: 'info', size: 15, style: { marginTop: 2, flexShrink: 0 } }),
+              h('span', null, localizeHostMessage(current.hint, t)),
+            ));
+          }
+          parts.push(h('div', { key: 'search-list', style: styles.itemList },
+            current.items.map((item, rowIndex) => (mode === 'title' ? renderItemRow(item, rowIndex, true) : renderContentRow(item, rowIndex))),
+          ));
           if (current.error) {
             parts.push(h('div', { key: 'search-more-error', style: styles.appendError },
-              h(ErrorNotice, { text: tr(t, 'loadMoreError', { error: current.error }), onRetry: () => performSearch(selectedKb.id, current.query, true, current.nextCursor), t }),
+              h(ErrorNotice, {
+                text: tr(t, 'loadMoreError', { error: current.error }),
+                onRetry: () => performSearch(selectedKb.id, current.query, true, current.nextCursor, 'title'),
+                t,
+              }),
             ));
-          } else if (current.isEnd === false) {
+          } else if (mode === 'title' && current.isEnd === false) {
             const disabled = !!current.loadingMore;
             parts.push(h('button', {
               key: 'search-more',
               type: 'button',
               style: btn(styles.loadMoreButton, disabled),
               disabled,
-              onClick: () => performSearch(selectedKb.id, current.query, true, current.nextCursor),
+              onClick: () => performSearch(selectedKb.id, current.query, true, current.nextCursor, 'title'),
             }, current.loadingMore ? t('loadingMore') : t('loadMore')));
           }
         }
@@ -2044,18 +3686,43 @@ window.__ModuleLoader__.load({
       const renderContentColumn = () => {
         if (!selectedKb) {
           return h('div', { style: styles.contentCard },
+            banner ? h(Banner, { kind: banner.kind, text: banner.text, onDismiss: clearBanner, t }) : null,
             h('div', { style: styles.placeholder },
               h('div', { style: styles.placeholderIcon }, h(Icon, { name: 'ima', size: 26 })),
               h('h2', { style: styles.placeholderTitle }, t('selectKbPrompt')),
               h('p', { style: styles.placeholderHint }, t('selectKbHint')),
             ),
+            renderIndexBar(),
           );
         }
         const kb = selectedKb;
         const kbDescription = typeof kb.description === 'string' ? kb.description.trim() : '';
         const kbCount = typeof kb.contentCount === 'number' && isFinite(kb.contentCount) ? kb.contentCount : null;
+        const meta = searchModeMeta(searchMode, t);
+        const contentUnavailable = searchMode !== 'title' && !!(index && index.available === false);
         const searchLoading = !!(search && search.loading && search.items.length === 0);
-        const searchDisabled = titleInput.trim() === '' || searchLoading;
+        const searchDisabled = titleInput.trim() === '' || searchLoading || contentUnavailable;
+        const modeOptions = [
+          { mode: 'title', label: t('modeTitle') },
+          { mode: 'content', label: t('modeContent') },
+        ];
+        if (embeddingReady(index)) modeOptions.push({ mode: 'semantic', label: t('modeSemantic') });
+        const modeControl = h('div', { style: styles.modeSegmented, role: 'group', 'aria-label': t('modeLabel') },
+          modeOptions.map((opt) => h('button', {
+            key: opt.mode,
+            type: 'button',
+            style: { ...styles.modeButton, ...(searchMode === opt.mode ? styles.modeButtonActive : {}) },
+            'aria-pressed': searchMode === opt.mode,
+            onClick: () => selectMode(opt.mode),
+          }, opt.label)),
+        );
+        const renderUnavailable = () => h('div', { style: styles.emptyBox, role: 'status' },
+          h('div', { style: styles.emptyTitle }, t('searchEmptyUnavailableTitle')),
+          h('div', null, indexUnavailableText(index, t)),
+          h('div', { style: styles.emptyActions },
+            h('button', { type: 'button', style: styles.secondaryButton, onClick: () => selectMode('title') }, t('switchToTitleSearch')),
+          ),
+        );
 
         return h('div', { style: styles.contentCard },
           banner ? h(Banner, { kind: banner.kind, text: banner.text, onDismiss: clearBanner, t }) : null,
@@ -2065,15 +3732,17 @@ window.__ModuleLoader__.load({
               kbDescription ? h('p', { style: styles.kbDescription }, kbDescription) : null,
               kbCount !== null ? h('div', { style: styles.kbMeta }, formatCount(t, kbCount, 'contentCountOne', 'contentCount')) : null,
             ),
+            modeControl,
           ),
           h('div', { style: styles.actionRow },
             h('div', { style: styles.titleSearchRow },
               h('input', {
                 type: 'text',
                 value: titleInput,
-                placeholder: t('titleSearchPlaceholder'),
-                'aria-label': t('titleSearchLabel'),
+                placeholder: meta.placeholder,
+                'aria-label': meta.label,
                 enterKeyHint: 'search',
+                disabled: contentUnavailable,
                 style: { ...styles.input, flex: 1, minWidth: 0, width: 'auto' },
                 onChange: (event) => setTitleInput(event.target.value),
                 onKeyDown: (event) => {
@@ -2103,8 +3772,9 @@ window.__ModuleLoader__.load({
           ),
           h('div', { style: styles.searchHintRow },
             h(Icon, { name: 'info', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', marginTop: 2 } }),
-            h('span', { style: { flex: 1, minWidth: 0 } }, t('searchHint')),
+            h('span', { style: { flex: 1, minWidth: 0 } }, meta.hint),
           ),
+          renderIndexBar(),
           reader
             ? h(Reader, {
                 key: reader.item && reader.item.id != null ? String(reader.item.id) : 'reader',
@@ -2116,7 +3786,9 @@ window.__ModuleLoader__.load({
               })
             : search
               ? renderSearch()
-              : renderDirectory(),
+              : contentUnavailable
+                ? renderUnavailable()
+                : renderDirectory(),
         );
       };
 
@@ -2199,7 +3871,7 @@ window.__ModuleLoader__.load({
           body,
         ),
         configOpen
-          ? h(ConfigDialog, { ctx, t, onClose: closeConfig, onStatusChange: handleStatusChange })
+          ? h(ConfigDialog, { ctx, t, onClose: closeConfig, onStatusChange: handleStatusChange, onIndexChange: applyIndexSnapshot })
           : null,
         importOpen && selectedKb
           ? h(ImportDialog, { kb: selectedKb, t, onClose: closeImport, onImported: handleImported })
