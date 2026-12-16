@@ -1,6 +1,6 @@
 # dsh-tencent-ima
 
-把腾讯 ima 知识库接入 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）的开源插件：提供 10 个 Agent 工具与内置 Web 界面，让你在 DSH 里直接浏览、搜索、阅读和导入 ima 内容；v0.3 起还内置**本地全文索引与心跳同步**，以及**可选的 OpenAI 兼容向量检索**（向量保存在本机，默认关闭）。远程向量数据库不在 v0.3 范围内，延后到下一阶段。
+把腾讯 ima 知识库接入 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）的开源插件：提供 11 个 Agent 工具与内置 Web 界面，让你在 DSH 里直接浏览、搜索、阅读和导入 ima 内容；v0.3 起还内置**本地全文索引与心跳同步**，以及**可选的 OpenAI 兼容向量检索**（向量保存在本机，默认关闭）。远程向量数据库不在 v0.3 范围内，延后到下一阶段。
 
 本插件移植了 QClaw / WorkBuddy 连接器 `ima-mcp` 背后的 ima OpenAPI 能力（知识库 `openapi/wiki/v1`、笔记 `openapi/note/v1`），不需要 WorkBuddy 或 OAuth 连接器；凭据使用 ima 开放平台签发的 Client ID 与 API Key。
 
@@ -13,9 +13,11 @@
 
 ## 功能
 
+启用插件后，新会话和继续使用的已有会话在查资料、调研方案或追溯需求时，会收到主动检索 ima 的指引。默认先查本地索引，最多取 3 条结果。可直接说「只查官网」来限定来源。首次使用请先同步需要的知识库。
+
 ### Agent 工具
 
-v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 10 个工具：
+v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 11 个工具：
 
 | 工具 | 作用 |
 | --- | --- |
@@ -27,8 +29,9 @@ v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 10 个工具：
 | `ima_get_note_content` | 读取笔记的完整正文 |
 | `ima_get_addable_knowledge_base_list` | 列出有权限添加内容的知识库，配合 `ima_import_urls` 使用 |
 | `ima_import_urls` | **写操作**：把 1-10 个 http/https 链接添加到指定知识库（可选文件夹），不支持删除或修改已有内容 |
+| `ima_upload_file` | **写操作**。使用 `knowledge_base_id` 和本地会话工作区的相对路径 `file_path`，可用 `folder_id` 指定已有文件夹。每次上传一个文件，默认上传到根目录。 |
 | `ima_search_content`（v0.3 新增） | 在本地索引中检索笔记与 Markdown **正文**（标题按 3× 权重计入 BM25）。参数：`query`（必填，≤200 字符）、`knowledge_base_id`（可选，限定单个知识库）、`limit`（1-50，默认 10）、`mode`（`auto` / `local` / `hybrid`，默认 `auto`：有可用向量时混合检索，否则本地全文）。不调用 ima；`local` 模式不产生外部请求。返回每个文档的最佳片段（snippet）、命中方式与索引状态；索引为空时提示先同步 |
-| `ima_sync_index`（v0.3 新增） | 同步本地索引。参数：`mode`（`quick` 默认 / `deep`）、`rebuild`（布尔；`true` 时先清空本地索引再执行深度同步，隐含 `deep`）。工具会等待同步完成并返回最新索引状态（可能耗时数十秒）；界面上的「立即同步 / 深度同步 / 重建索引」按钮在后台运行并轮询进度，进度与结果也可用 `indexStatus` 查看 |
+| `ima_sync_index` | `knowledge_base_ids` 可指定本次同步的知识库 ID 数组，省略时沿用保存的范围。`mode` 支持 `quick`（默认）和 `deep`，`rebuild: true` 会重建所选库。返回的 `result` 表示本次同步结果，`index` 汇总本地索引。 |
 
 列表和检索结果里的 `media_type`：`7` 为文件/Markdown、`9` 为图片、`11` 为笔记、`99` 为文件夹。分页时仅当结果 `is_end` 为 `false` 才继续翻页；`is_end` 为 `true` 表示已到末页（此时 `next_cursor` 可能仍有值，忽略即可）。
 
@@ -49,7 +52,17 @@ v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 10 个工具：
 - 保存设置会通过 DSH 的配置编辑器写入 profile 的插件配置（可能触发插件重载，界面随后会等待并重新读取状态）；ima 凭据与 embedding 密钥则单独保存在 DSH 凭据存储中，不写入配置文件。
 - 界面中英文跟随 DSH 语言；所有密钥只在 Host 侧使用，不会回传到浏览器；embedding 密钥只在调用配置的向量模型服务时作为 `Authorization: Bearer` 发送。
 
+### 上传文件
+
+打开有写权限的知识库，进入目标文件夹，点击「上传文件」，选择文件并确认目标后开始上传。插件先检查重名，再将文件发送到腾讯 COS 并添加到 ima。遇到重名请先改名。如果提交后网络中断，先在目标目录确认文件是否已入库，再决定是否重试。
+
+单文件上限为 Excel、CSV、TXT、Markdown、HTML、XMind 10 MiB，PNG、JPEG、WebP 30 MiB，EPUB 50 MiB，PDF、Word、PPT、MP3、M4A、WAV、AAC 200 MiB。开启自动同步且目标库位于同步范围内时，插件会合并近期上传并快速同步相应知识库。本地全文索引覆盖笔记与 Markdown 正文。
+
 ### 本地索引、同步与向量检索（v0.3）
+
+- **只同步一个库**：打开该库，点击「仅同步当前库」进行一次快速同步。
+- **选择多个库**：在「本地索引与同步」中把「默认同步范围」切换为「选择知识库」，勾选后可直接「立即同步」，或「保存索引与同步设置」供自动同步、深度同步和重建使用。默认范围为全部知识库。取消勾选会保留已有索引，这些内容仍可被本地搜索命中。
+- **工具调用**：例如 `ima_sync_index({ "knowledge_base_ids": ["kb_a", "kb_b"], "mode": "deep" })`。空数组会报错。插件分页核对可见库，只读取所选库的目录和正文，也只为这些库补充向量。
 
 - **本地全文索引**：Host 用 Node 内置的 `node:sqlite` 建立独立 SQLite 索引（默认 `~/.dsh/ima-index/index.sqlite`，可用 `indexDir` 修改），索引笔记与 Markdown 正文；中文按重叠 bigram、ASCII 按小写词分词，FTS5 + BM25 排序，标题权重 3×。无需任何密钥，也不向外部发送内容。
 - **心跳同步**：开启自动同步时，Host 按间隔（默认 30 分钟，带小幅抖动）执行快速同步，启动时若已过期会补一次；按 `deepSyncHours`（默认 24 小时，`0` 为仅手动）执行深度同步。只在 DSH 打开时运行；DSH 关闭期间不同步。
@@ -82,6 +95,12 @@ plugin_manager install_bundle target: "C:/path/to/dsh-tencent-ima"
 > 本地链接方式下修改代码不会自动加载到已有会话：请在 **Plugins** 页面停用再启用插件，或重启 DSH。
 
 要求：支持 Web 客户端插件的 DSH 版本（本插件使用 `plugins.bundle.config`、`connection.fetch` 等 Host/Client 插件能力）。本地全文索引依赖 Node 内置的 `node:sqlite`（Node 22.23 / 24.21 实测可用）；若当前 DSH/Node 组合不可用，`indexStatus.available` 会为 `false`，标题搜索、导入与阅读仍然可用。
+
+### 作为 Stillpoint 托管插件运行（Host 侧）
+
+执行 `npm run build:stillpoint` 生成 `dist/ima-stillpoint.cjs`（约 92 KB，低于 Stillpoint 的 128 KiB 导入上限）。在 Stillpoint 设置页的「托管插件」中导入该文件：Stillpoint 会加密保存源码，在解锁后于内存中启动，并在锁定时卸载。该入口包含 11 个 Host 侧 Agent 工具、本地索引/同步以及 `/api/dsh-ima` 与 `/api/dsh-ima/upload` 路由，不包含 Web 界面 `client.js`。
+
+托管模式没有普通 profile 插件条目，因此无法通过界面配置同步/向量设置，`cordis.patch.yml` 里的 `config` 也不会传入（使用默认值，向量检索无法启用）。请先在普通插件的界面里保存 ima 凭据（保存在 DSH 凭据存储中，托管后仍可读取），或使用 `~/.config/ima/client_id` 与 `api_key`。验证托管副本可启动后，再在 **Plugins** 页面停用普通 `dsh-tencent-ima` 条目，避免同名工具重复注册。需要 Stillpoint 1.0.14 或更新版本（会把导出的 `inject` 声明传给 Cordis）。
 
 ## 配置与凭据
 
@@ -195,7 +214,7 @@ v0.3 起有三种搜索方式，界面与 Agent 工具分别对应：
 
 - **快速同步（`quick`，界面「立即同步」）**：递归列出知识库与条目，新增新的笔记/Markdown 文档、移除已删除文档、更新标题/文件夹等元数据，并为缺少当前向量的 chunk 生成向量。**不会重新读取已索引文档的正文**，因此不会发现正文编辑；只产生列表调用。
 - **深度同步（`deep`，界面「深度同步」）**：额外重新读取每个已索引文本条目的正文（笔记：`get_media_info` + `get_doc_content`；Markdown：`get_media_info` + 签名 URL 下载），按内容 hash 比对，变化时重新切块/重新向量化；每篇约 1–2 次上游调用，串行执行并带小延迟，遇 ima 限流提前结束。实测全量拉取 23 篇约 28.4 秒（见 [docs/VECTOR-SEARCH.md](docs/VECTOR-SEARCH.md) §2.2）。
-- **重建索引（`rebuild`，界面「重建索引」）**：先清空本地索引，再执行一次深度同步；非文本 `skipped` 项只有重建后才会再次尝试读取。新建条目拉取失败会记为 `error` 并在后续同步重试。
+- **重建索引（`rebuild`，界面「重建索引」）**：核对所选知识库，逐库获取目录后清除该库的索引并深度同步。新建条目拉取失败会记为 `error` 并在后续同步重试。
 - **心跳**：`syncEnabled` 为 `true` 时，Host 在每轮同步结束后按 `syncIntervalMinutes`（默认 30 分钟，加小幅抖动）安排下一次；启动时若已过期会很快补一次；距上次深度同步达到 `deepSyncHours`（默认 24 小时）时自动选择深度同步；已有同步在运行时不会并发启动。DSH 关闭期间不会同步；手动触发同步后会重新安排下一次心跳。`deepSyncHours` 设为 `0` 表示只手动深度同步。保存 ima 凭据后若索引为空会自动排队首次快速同步；导入成功或保存 embedding 密钥后若自动同步开启，Host 也会排队一次快速同步（已有同步运行时延后到当前同步结束后接着执行）。
 - **正文编辑检测**：ima 列表接口不返回 `updated_at`，因此只靠快速同步无法发现正文修改；需要深度同步（自动默认 24 小时，或手动触发）。
 
@@ -223,7 +242,7 @@ v0.3 起有三种搜索方式，界面与 Agent 工具分别对应：
 - **`node:sqlite` 可用性**：本地索引依赖 Node 内置 `node:sqlite`（Node 22.23 / 24.21 可用，可能输出实验性警告）；若当前 DSH/Node 组合不可用，`indexStatus.available` 为 `false`，全文/语义搜索不可用，标题搜索、导入与阅读仍然可用。
 - **标题搜索仍受限**：`ima_search_knowledge` / `ima_search_knowledge_base` 只匹配标题与名称（ima 服务端限制），不检索笔记正文；高频调用易被限流。
 - 仅支持 ima OpenAPI 当前提供的能力：搜索、浏览、读取、导入链接；不能删除、重命名、移动或新建知识库。
-- `ima_import_urls` 是唯一写操作，且只接受 http/https 链接；不向真实知识库自动写入测试数据。
+- `ima_import_urls` 和 `ima_upload_file` 会向知识库写入内容。`npm run test:offline` 使用模拟数据验证上传、索引和同步。
 - 笔记正文格式使用 `target_content_format: 0`（纯文本）；Markdown 按源码展示。
 - 图片等由 ima 返回的签名链接有有效期，过期后重新打开条目即可。
 - 工具结果不缓存；长笔记/长文件会占用对话上下文（`ima_get_media_info` 内联的 `note_content` 超过 8000 字符会截断并提示改用 `ima_get_note_content`；后者返回完整正文；Web 阅读器最多 200,000 字符）。
@@ -245,14 +264,14 @@ npm test
 
 - `package.json`：bundle 清单（`dsh.bundle.patch`、`dsh.client`、`exports`、`files`、MIT）
 - `cordis.patch.yml`：bundle patch，插入 `id: ima` 的插件行，附默认 `config: {}`
-- `index.js`：Host 入口，注册 10 个工具与 `/api/dsh-ima` 路由，并启动本地索引与心跳同步
+- `index.js`：Host 入口，注册 11 个工具、`/api/dsh-ima` 和 `/api/dsh-ima/upload` 路由，并启动本地索引与心跳同步
 - `lib/ima-api.js`：凭据解析/状态/保存、ima 请求、超时与错误脱敏
 - `lib/service.js`：Host 服务动作（与 Agent 工具共用同一套 ima 接口与索引；Web 界面调用它；含 `indexStatus`、`saveSettings`、`saveEmbeddingKey`、`clearEmbeddingKey`、`testEmbedding`、`startSync`、`searchContent` 等 v0.3 动作）
 - `lib/local-index.js`：本地 SQLite 索引（`node:sqlite`；文档目录、chunk、CJK bigram FTS5/BM25、可选的 chunk 向量与余弦检索）
 - `lib/indexer.js`：索引同步器（快速 / 深度 / 重建、内容 hash 比对、心跳调度、限流提前结束）
 - `lib/embedding.js`：OpenAI 兼容 embedding 客户端（密钥解析与优先级、URL 校验、分批请求、超时、错误脱敏、测试连接）
 - `lib/route.js`：`/api/dsh-ima` HTTP 路由
-- `lib/tools.js`：10 个 Agent 工具定义、参数校验与结果渲染
+- `lib/tools.js`：11 个 Agent 工具定义、参数校验与结果渲染
 - `test/`：`npm test` 运行的集成测试（凭据/路由/工具/只读接口，以及 v0.3 索引、同步、embedding 测试）
 - `client.js`：DSH Web 客户端（侧栏入口、ima 主页面、搜索模式与索引状态栏、配置对话框、Plugins 配置页），单文件、无外部依赖
 - `locale/{en,zh}.json`：插件元数据与详情页描述

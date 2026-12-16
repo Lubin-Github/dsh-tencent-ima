@@ -333,8 +333,8 @@ await check('route rejects malformed requests / unknown actions', async () => {
 await check('agent tools resolve credentials from DSH store and work', async () => {
   const { ctx: toolCtx } = makeCtx(makeStore({ IMA_CLIENT_ID: refs.IMA_CLIENT_ID, IMA_API_KEY: refs.IMA_API_KEY }));
   const tools = createImaTools(toolCtx, {});
-  assert.equal(tools.length, 10);
-  for (const name of ['ima_search_content', 'ima_sync_index']) {
+  assert.equal(tools.length, 11);
+  for (const name of ['ima_search_content', 'ima_sync_index', 'ima_upload_file']) {
     assert.ok(tools.some((tool) => tool.name === name), `missing tool ${name}`);
   }
   const search = tools.find((tool) => tool.name === 'ima_search_knowledge_base');

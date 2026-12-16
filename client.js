@@ -62,6 +62,30 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: 'Search titles',
         titleSearchLabel: 'Search titles',
         importButton: 'Import links',
+        uploadButton: 'Upload files',
+        uploadTarget: 'Upload to',
+        uploadRoot: 'Root folder',
+        uploadChange: 'Change destination',
+        uploadHere: 'Use this folder',
+        uploadBases: 'Writable knowledge bases',
+        uploadNoFolders: 'No subfolders on this page.',
+        uploadChoose: 'Choose files or drop them here',
+        uploadHint: 'Files are sent to Tencent ima when you start the upload. Check the destination first.',
+        uploadStart: 'Start upload ({count})',
+        uploadQueued: 'Ready',
+        uploadReading: 'Reading file…',
+        uploadSending: 'Uploading…',
+        uploadTransfer: 'Sending to DSH · {percent}%',
+        uploadProcessing: 'Adding to ima…',
+        uploadDone: 'Uploaded',
+        uploadRemove: 'Remove {name}',
+        uploadSummary: '{done} of {total} uploaded · {failed} failed · {unknown} to verify',
+        uploadVerify: 'Check the original folder before retrying.',
+        uploadChecked: 'Checked, retry',
+        uploadRetry: 'Retry failed ({count})',
+        uploadUnknown: 'Could not confirm the upload. Check the destination before retrying.',
+        uploadTooLarge: 'The file exceeds the upload size limit.',
+        uploadEmpty: 'Choose a non-empty file.',
         searchHint: 'ima search matches titles only, not note bodies. Switch to Full text to search content.',
         searchResultsFor: 'Results for “{query}”',
         searchLimitNote: 'Showing up to {limit} results.',
@@ -111,10 +135,16 @@ window.__ModuleLoader__.load({
         syncNow: 'Sync now',
         syncDeep: 'Deep sync',
         syncRebuild: 'Rebuild index',
-        syncDeepHelper: 'Deep sync re-reads all document bodies.',
-        rebuildHelper: 'Rebuild clears the local index and re-reads every document.',
-        indexButtonsHelper: 'Deep sync re-reads all bodies to detect edits; Rebuild clears the local index first.',
-        rebuildConfirm: 'Rebuild the local index? It will be cleared and rebuilt from scratch.',
+        syncDeepHelper: 'Re-read documents in the saved scope.',
+        rebuildHelper: 'Rebuild the index for the saved scope.',
+        syncCurrent: 'Sync this base only',
+        syncAll: 'All knowledge bases',
+        syncPick: 'Choose knowledge bases',
+        syncCount: 'Selected bases: {count}',
+        syncScope: 'Default sync scope',
+        syncChoose: 'Select at least one knowledge base.',
+        syncHint: 'Sync now uses this selection once. Save to apply it to automatic sync, manual sync and rebuilds. Other bases keep their existing index.',
+        rebuildConfirm: 'Clear and rebuild the local index for this scope? {scope}',
         rebuildConfirmYes: 'Rebuild',
         syncStarted: 'Index sync started ({mode}).',
         syncAlreadyRunning: 'A sync is already running.',
@@ -325,6 +355,30 @@ window.__ModuleLoader__.load({
         titleSearchPlaceholder: '搜索标题',
         titleSearchLabel: '搜索标题',
         importButton: '导入链接',
+        uploadButton: '上传文件',
+        uploadTarget: '上传到',
+        uploadRoot: '根目录',
+        uploadChange: '更换位置',
+        uploadHere: '选择此目录',
+        uploadBases: '可写知识库',
+        uploadNoFolders: '此页没有子文件夹。',
+        uploadChoose: '选择文件或将多个文件拖到这里',
+        uploadHint: '点击“开始上传”后，文件会发送到腾讯 ima，请先核对目标位置。',
+        uploadStart: '开始上传（{count}）',
+        uploadQueued: '待上传',
+        uploadReading: '正在读取文件…',
+        uploadSending: '正在上传…',
+        uploadTransfer: '正在传至 DSH · {percent}%',
+        uploadProcessing: '正在添加到 ima…',
+        uploadDone: '已上传',
+        uploadRemove: '移除 {name}',
+        uploadSummary: '已上传 {done}/{total} 个文件 · 失败 {failed} 个 · 待核对 {unknown} 个',
+        uploadVerify: '结果未知，请先核对原目录，确认文件未入库后再重试。',
+        uploadChecked: '已核对，重试',
+        uploadRetry: '重试失败项（{count}）',
+        uploadUnknown: '未能确认上传结果，请先查看目标目录再重试。',
+        uploadTooLarge: '文件超过上传大小限制。',
+        uploadEmpty: '请选择非空文件。',
         searchHint: 'ima 搜索只匹配标题，不搜正文；需要按正文查找时，可切换到“全文”。',
         searchResultsFor: '搜索“{query}”的结果',
         searchLimitNote: '最多显示 {limit} 条结果。',
@@ -374,10 +428,16 @@ window.__ModuleLoader__.load({
         syncNow: '立即同步',
         syncDeep: '深度同步',
         syncRebuild: '重建索引',
-        syncDeepHelper: '深度同步会重新读取全部文档正文。',
-        rebuildHelper: '重建索引会先清空本地索引，再重新读取全部文档。',
-        indexButtonsHelper: '深度同步会重读全部正文以发现修改；重建索引会先清空本地索引。',
-        rebuildConfirm: '重建本地索引？现有索引会被清空并重新建立。',
+        syncDeepHelper: '重新读取默认范围内的文档正文。',
+        rebuildHelper: '重新建立默认范围内的索引。',
+        syncCurrent: '仅同步当前库',
+        syncAll: '全部知识库',
+        syncPick: '选择知识库',
+        syncCount: '已选 {count} 个知识库',
+        syncScope: '默认同步范围',
+        syncChoose: '请至少勾选一个知识库。',
+        syncHint: '“立即同步”按当前选择执行一次。保存后，自动同步、手动同步和重建都按此范围执行。其他库的已有索引会保留。',
+        rebuildConfirm: '确认清除并重建以下范围的本地索引？{scope}',
         rebuildConfirmYes: '确认重建',
         syncStarted: '已开始索引同步（{mode}）。',
         syncAlreadyRunning: '已有同步任务在运行。',
@@ -861,6 +921,7 @@ window.__ModuleLoader__.load({
       const embedding = settings.embedding || {};
       const indexEmbedding = index.embedding || {};
       return {
+        syncKnowledgeBaseIds: settings.syncKnowledgeBaseIds ?? index.syncKnowledgeBaseIds ?? null,
         syncEnabled: typeof settings.syncEnabled === 'boolean' ? settings.syncEnabled : index.syncEnabled !== false,
         syncIntervalMinutes: String(typeof settings.syncIntervalMinutes === 'number' ? settings.syncIntervalMinutes : (typeof index.syncIntervalMinutes === 'number' ? index.syncIntervalMinutes : 30)),
         deepSyncHours: String(typeof settings.deepSyncHours === 'number' ? settings.deepSyncHours : (typeof index.deepSyncHours === 'number' ? index.deepSyncHours : 24)),
@@ -982,6 +1043,10 @@ window.__ModuleLoader__.load({
           return h('svg', svgProps,
             h('path', { d: 'M20.5 12a8.5 8.5 0 1 1-2.5-6', ...s }),
             h('path', { d: 'M20.5 4.5V10H15', ...s }),
+          );
+        case 'upload':
+          return h('svg', svgProps,
+            h('path', { d: 'M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4', ...s }),
           );
         case 'link':
           return h('svg', svgProps,
@@ -1478,6 +1543,59 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function SyncScope({ ids, onChange, disabled, t }) {
+      const [items, setItems] = useState([]);
+      const [cursor, setCursor] = useState('');
+      const [next, setNext] = useState('');
+      const [error, setError] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [retry, setRetry] = useState(0);
+      const limited = ids !== null;
+      useEffect(() => {
+        if (!limited) return;
+        let cancelled = false;
+        setLoading(true);
+        setError('');
+        post('listKnowledgeBases', { cursor, limit: KB_PAGE_SIZE }).then((data) => {
+          if (cancelled) return;
+          setItems((prev) => mergeUnique(prev, data.items, !!cursor));
+          setNext(!data.isEnd && data.nextCursor !== cursor ? data.nextCursor : '');
+        }).catch((err) => {
+          if (!cancelled) setError(errorText(err, t));
+        }).finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+        return () => { cancelled = true; };
+      }, [limited, cursor, retry, t]);
+
+      const choices = new Map(items.map((kb) => [kb.id, kb.name || kb.id]));
+      for (const id of ids || []) if (!choices.has(id)) choices.set(id, id);
+      return h('div', { style: styles.field },
+        h('label', { style: styles.fieldLabel, htmlFor: 'ima-sync-scope' }, t('syncScope')),
+        h('select', {
+          id: 'ima-sync-scope', style: styles.input, disabled, value: limited ? 'some' : 'all',
+          onChange: (event) => {
+            setCursor('');
+            onChange(event.target.value === 'all' ? null : []);
+          },
+        }, h('option', { value: 'all' }, t('syncAll')), h('option', { value: 'some' }, t('syncPick'))),
+        limited && h('div', { style: { maxHeight: 200, overflowY: 'auto' } },
+          Array.from(choices, ([id, name]) => h('label', { key: id, style: { ...styles.checkboxRow, padding: '5px 0' } },
+            h('input', {
+              type: 'checkbox', style: styles.checkbox, disabled, checked: ids.includes(id),
+              onChange: (event) => onChange(event.target.checked ? [...ids, id] : ids.filter((value) => value !== id)),
+            }),
+            h('span', { title: id, style: { overflowWrap: 'anywhere' } }, name),
+          )),
+          loading ? t('loading') : error ? h(ErrorNotice, { text: error, onRetry: () => setRetry((n) => n + 1), t })
+            : next ? h('button', { type: 'button', style: styles.smallButton, onClick: () => setCursor(next) }, t('loadMore'))
+              : !choices.size && t('kbEmptyAll'),
+        ),
+        limited && h('div', { role: 'status', style: styles.helper }, ids.length ? tr(t, 'syncCount', { count: ids.length }) : t('syncChoose')),
+        h('div', { style: styles.helper }, t('syncHint')),
+      );
+    }
+
     function ConfigForm({ ctx, t, mode, onStatusChange, onBusyChange, onIndexChange }) {
       useLocaleSnapshot(ctx);
       const alive = useRef(true);
@@ -1502,7 +1620,8 @@ window.__ModuleLoader__.load({
       const [index, setIndex] = useState(null);
       const [indexLoading, setIndexLoading] = useState(true);
       const [indexError, setIndexError] = useState(null);
-      const [syncForm, setSyncForm] = useState({ syncEnabled: true, syncIntervalMinutes: '30', deepSyncHours: '24' });
+      const [syncForm, setSyncForm] = useState({ syncEnabled: true, syncKnowledgeBaseIds: null, syncIntervalMinutes: '30', deepSyncHours: '24' });
+      const emptyScope = syncForm.syncKnowledgeBaseIds?.length === 0;
       const [embeddingForm, setEmbeddingForm] = useState({ embeddingEnabled: false, baseUrl: '', model: '', dimensions: '0', batchSize: '10', timeoutMs: '30000' });
       const [syncBusy, setSyncBusy] = useState(false);
       const [syncActionBusy, setSyncActionBusy] = useState(false);
@@ -1553,7 +1672,7 @@ window.__ModuleLoader__.load({
         setIndexLoading(false);
         const next = formFromSettings(data);
         if (!syncDirtyRef.current) {
-          setSyncForm({ syncEnabled: next.syncEnabled, syncIntervalMinutes: next.syncIntervalMinutes, deepSyncHours: next.deepSyncHours });
+          setSyncForm({ syncEnabled: next.syncEnabled, syncKnowledgeBaseIds: next.syncKnowledgeBaseIds, syncIntervalMinutes: next.syncIntervalMinutes, deepSyncHours: next.deepSyncHours });
         }
         if (!embeddingDirtyRef.current) {
           setEmbeddingForm({
@@ -1624,7 +1743,7 @@ window.__ModuleLoader__.load({
         setSyncMessage(null);
         setSyncActionBusy(true);
         try {
-          const data = await post('startSync', { mode: 'quick' });
+          const data = await post('startSync', { mode: 'quick', knowledgeBaseIds: syncForm.syncKnowledgeBaseIds });
           if (!alive.current) return;
           if (data && data.index) applyIndexData({ index: data.index });
           setSyncMessage({ kind: 'success', text: data && data.alreadyRunning ? t('syncAlreadyRunning') : t('cfgSyncStarted') });
@@ -1779,6 +1898,7 @@ window.__ModuleLoader__.load({
         try {
           const payload = {
             syncEnabled: !!syncForm.syncEnabled,
+            syncKnowledgeBaseIds: syncForm.syncKnowledgeBaseIds,
             syncIntervalMinutes: numberOrRaw(syncForm.syncIntervalMinutes),
             deepSyncHours: numberOrRaw(syncForm.deepSyncHours),
           };
@@ -2077,6 +2197,14 @@ window.__ModuleLoader__.load({
           h('h4', { style: styles.cfgSectionTitle }, t('cfgSyncSection')),
           renderIndexStats(),
           h('form', { onSubmit: runSaveSync, noValidate: true, style: styles.form, 'aria-label': t('cfgSyncFormLabel') },
+            h(SyncScope, {
+              ids: syncForm.syncKnowledgeBaseIds, disabled: anyBusy, t,
+              onChange: (ids) => {
+                syncDirtyRef.current = true;
+                setSyncMessage(null);
+                setSyncForm((prev) => ({ ...prev, syncKnowledgeBaseIds: ids }));
+              },
+            }),
             h('div', { style: styles.field },
               h('label', { style: styles.checkboxRow, htmlFor: 'dsh-ima-sync-enabled' },
                 h('input', {
@@ -2137,11 +2265,11 @@ window.__ModuleLoader__.load({
             h('div', { style: styles.formActions },
               h('button', {
                 type: 'button',
-                style: btn(styles.secondaryButton, anyBusy || !index || index.available === false || indexRunningConfig),
-                disabled: anyBusy || !index || index.available === false || indexRunningConfig,
+                style: btn(styles.secondaryButton, emptyScope || anyBusy || !index || index.available === false || indexRunningConfig),
+                disabled: emptyScope || anyBusy || !index || index.available === false || indexRunningConfig,
                 onClick: runConfigSync,
               }, indexRunningConfig || syncActionBusy ? t('cfgSyncing') : t('cfgSyncNow')),
-              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy), disabled: anyBusy }, syncBusy || reloadBusy ? t('saving') : t('cfgSaveSync')),
+              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy || emptyScope || indexRunningConfig), disabled: anyBusy || emptyScope || indexRunningConfig }, syncBusy || reloadBusy ? t('saving') : t('cfgSaveSync')),
             ),
             renderMessage(syncMessage),
           ),
@@ -2457,6 +2585,231 @@ window.__ModuleLoader__.load({
       );
     }
 
+    const uploadPath = (path, t) => path.length === 1
+      ? `${path[0].name} / ${t('uploadRoot')}`
+      : path.map((part) => part.name).join(' / ');
+
+    function UploadDestination({ t, onSelect, onCancel }) {
+      const [path, setPath] = useState([]);
+      const [cursor, setCursor] = useState('');
+      const [items, setItems] = useState([]);
+      const [next, setNext] = useState('');
+      const [error, setError] = useState('');
+      const [loading, setLoading] = useState(true);
+      const [retry, setRetry] = useState(0);
+      const navigate = (parts) => {
+        setItems([]);
+        setCursor('');
+        setNext('');
+        setError('');
+        setLoading(true);
+        setPath(parts);
+      };
+      useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        setError('');
+        const params = { cursor };
+        if (path.length) params.knowledgeBaseId = path[0].id;
+        if (path.length > 1) params.folderId = path[path.length - 1].id;
+        post(path.length ? 'listKnowledge' : 'addableKnowledgeBases', params).then((data) => {
+          if (cancelled) return;
+          const folders = data.items.filter((item) => item.id && (!path.length || item.type === 99));
+          setItems((prev) => mergeUnique(prev, folders, !!cursor));
+          setNext(!data.isEnd && data.nextCursor !== cursor ? data.nextCursor : '');
+        }).catch((err) => {
+          if (!cancelled) setError(errorText(err, t));
+        }).finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+        return () => { cancelled = true; };
+      }, [path, cursor, retry, t]);
+      return h('div', null,
+        h('div', { style: styles.actionRow },
+          h('button', { type: 'button', style: styles.smallButton, onClick: () => navigate([]) }, t('uploadBases')),
+          path.map((part, i) => h('button', {
+            type: 'button', key: part.id, style: { ...styles.smallButton, overflowWrap: 'anywhere' },
+            onClick: () => navigate(path.slice(0, i + 1)),
+          }, part.name)),
+        ),
+        h('div', { style: { ...styles.kbList, marginTop: 10, maxHeight: '36vh', overflowY: 'auto' } },
+          items.map((item) => {
+            const name = item.name || item.title || item.id;
+            return h('button', {
+              key: item.id, type: 'button', style: styles.kbItem,
+              onClick: () => navigate([...path, { id: item.id, name }]),
+            }, h('span', { style: styles.actionRow }, h(Icon, { name: path.length ? 'folder' : 'ima', size: 16 }), name));
+          }),
+          !items.length && !error && !loading ? h('div', { style: styles.helper }, t(path.length ? 'uploadNoFolders' : 'importTargetEmpty')) : null,
+          loading ? h('div', { role: 'status' }, t('loading'))
+            : error ? h(ErrorNotice, { text: error, onRetry: () => setRetry((n) => n + 1), t })
+              : next ? h('button', { type: 'button', style: styles.smallButton, onClick: () => setCursor(next) }, t('loadMore')) : null,
+        ),
+        h('div', { style: styles.formActions },
+          h('button', { type: 'button', style: styles.secondaryButton, onClick: onCancel }, t('cancel')),
+          path.length ? h('button', {
+            type: 'button', style: btn(styles.primaryButton, loading || !!error), disabled: loading || !!error,
+            onClick: () => onSelect(path),
+          }, t('uploadHere')) : null,
+        ),
+      );
+    }
+
+    async function sendUpload(file, path, signal, report, t) {
+      if (!file.size) throw new Error(t('uploadEmpty'));
+      if (file.size > 200 * 1024 * 1024) throw new Error(t('uploadTooLarge'));
+      const url = `${API_PATH}/upload`;
+      const headers = {
+        'Content-Type': 'application/octet-stream',
+        'X-Ima-Name': encodeURIComponent(file.name),
+        'X-Ima-Kb': encodeURIComponent(path[0].id),
+      };
+      if (path.length > 1) headers['X-Ima-Folder'] = encodeURIComponent(path[path.length - 1].id);
+      let status, data;
+      if (window.location.protocol === 'file:' || typeof XMLHttpRequest === 'undefined') {
+        // Desktop's fetch bridge transports the bytes over IPC.
+        report('uploadReading');
+        const body = await file.arrayBuffer();
+        signal.throwIfAborted();
+        report('uploadSending');
+        const response = await fetch(url, { method: 'POST', headers, body, signal }).catch(() => {
+          throw new Error(t('uploadUnknown'));
+        });
+        status = response.status;
+        data = await response.json().catch(() => null);
+      } else {
+        const xhr = new XMLHttpRequest();
+        const abort = () => xhr.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        try {
+          await new Promise((resolve, reject) => {
+            xhr.open('POST', url);
+            xhr.responseType = 'json';
+            for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+            xhr.upload.onprogress = (event) => {
+              if (event.lengthComputable && event.total) report('uploadTransfer', Math.floor(100 * event.loaded / event.total));
+            };
+            xhr.upload.onload = () => report('uploadProcessing');
+            xhr.onload = resolve;
+            xhr.onerror = xhr.onabort = xhr.ontimeout = () => reject(new Error(t('uploadUnknown')));
+            xhr.send(file);
+          });
+          status = xhr.status;
+          data = xhr.response;
+        } finally {
+          signal.removeEventListener('abort', abort);
+        }
+      }
+      if (status < 200 || status >= 300 || data?.ok !== true) {
+        throw Object.assign(new Error(data?.error || t(status === 413 ? 'uploadTooLarge' : 'uploadUnknown')), { status });
+      }
+      return data;
+    }
+
+    function UploadDialog({ initialPath, t, onClose, onUploaded }) {
+      const [target, setTarget] = useState(initialPath);
+      const [choosing, setChoosing] = useState(false);
+      const [queue, setQueue] = useState([]);
+      const [busy, setBusy] = useState(false);
+      const [dragging, setDragging] = useState(false);
+      const input = useRef(null);
+      const request = useRef(null);
+      const sequence = useRef(0);
+      useEffect(() => () => { request.current?.abort(); }, []);
+      const add = (files) => {
+        if (request.current || choosing) return;
+        const entries = Array.from(files, (file) => {
+          const error = !file.size ? t('uploadEmpty') : file.size > 200 * 1024 * 1024 ? t('uploadTooLarge') : '';
+          return { id: ++sequence.current, file, error, phase: error ? 'invalid' : 'uploadQueued' };
+        });
+        setQueue((prev) => [...prev, ...entries]);
+      };
+      const update = (id, patch) => setQueue((prev) => prev.map((row) => row.id === id ? { ...row, ...patch } : row));
+      const run = async (entries, destination = target) => {
+        if (!entries.length || request.current || choosing) return;
+        const controller = new AbortController();
+        request.current = controller;
+        setBusy(true);
+        let uploaded = 0, scheduled = false;
+        try {
+          for (const { id, file } of entries) {
+            if (controller.signal.aborted) break;
+            const report = (phase, percent) => update(id, { phase, percent, error: '' });
+            report('uploadSending');
+            try {
+              const result = await sendUpload(file, destination, controller.signal, report, t);
+              uploaded++;
+              scheduled ||= !!result.syncScheduled;
+              update(id, { phase: 'uploadDone', path: destination });
+            } catch (err) {
+              const phase = err.status === 413 ? 'invalid' : err.status >= 400 && err.status < 500 ? 'failed' : 'unknown';
+              const message = errorText(err, t);
+              update(id, { phase, path: destination, error: phase === 'unknown' ? `${message} ${t('uploadVerify')}` : message });
+            }
+          }
+        } finally {
+          request.current = null;
+          setBusy(false);
+          if (uploaded && !controller.signal.aborted) onUploaded(destination, scheduled);
+        }
+      };
+      const ready = queue.filter((row) => row.phase === 'uploadQueued');
+      const failed = queue.filter((row) => row.phase === 'failed');
+      const retryable = failed.filter((row) => row.path === target);
+      const unknown = queue.filter((row) => row.phase === 'unknown').length;
+      const invalid = queue.filter((row) => row.phase === 'invalid').length;
+      const done = queue.filter((row) => row.phase === 'uploadDone').length;
+      const preventDrop = (event) => { event.stopPropagation(); event.preventDefault(); };
+      return h(Modal, { title: t('uploadButton'), onClose, busy, t, width: 580 },
+        choosing ? h(UploadDestination, {
+          t, onCancel: () => setChoosing(false), onSelect: (path) => { setTarget(path); setChoosing(false); },
+        }) : h('div', {
+          onDragOver: (event) => { preventDrop(event); if (!busy) setDragging(true); },
+          onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); },
+          onDrop: (event) => { preventDrop(event); setDragging(false); add(event.dataTransfer.files); },
+        },
+          h('div', { style: styles.actionRow },
+            h('span', { style: styles.fieldLabel }, t('uploadTarget')),
+            h('strong', { style: { flex: '1 1 160px', fontSize: 14, overflowWrap: 'anywhere' } }, uploadPath(target, t)),
+            h('button', { type: 'button', style: btn(styles.smallButton, busy), disabled: busy, onClick: () => setChoosing(true) }, t('uploadChange')),
+          ),
+          h('input', {
+            type: 'file', multiple: true, hidden: true, 'aria-hidden': true, ref: input, disabled: busy,
+            onChange: (event) => { add(event.target.files); event.target.value = ''; },
+          }),
+          h('button', {
+            type: 'button', disabled: busy, 'data-autofocus': true, onClick: () => input.current.click(),
+            style: btn({ ...styles.secondaryButton, width: '100%', padding: '24px 10px', marginTop: 14, borderStyle: 'dashed',
+              borderColor: dragging ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l2)' }, busy),
+          }, h(Icon, { name: 'upload' }), t('uploadChoose')),
+          h('div', { style: styles.helper }, t('uploadHint')),
+          queue.length ? h('div', { style: { maxHeight: '35vh', overflowY: 'auto', marginTop: 10 } },
+            queue.map((row) => h('div', { key: row.id, style: { ...styles.actionRow, padding: '8px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' } },
+              h('div', { style: { flex: '1 1 145px', fontSize: 13, overflowWrap: 'anywhere' } },
+                row.file.name,
+                h('div', { style: styles.helper }, row.file.size < 1048576 ? `${Math.ceil(row.file.size / 1024)} KB` : `${(row.file.size / 1048576).toFixed(1)} MB`,
+                  row.path ? ` · ${uploadPath(row.path, t)}` : null),
+                row.error ? h('div', { style: { ...styles.helper, color: 'var(--dsw-alias-state-error-primary)' } }, row.error) : null,
+              ),
+              row.phase === 'invalid' ? null : row.error ? h('button', { type: 'button', disabled: busy, style: btn(styles.smallButton, busy), onClick: () => run([row], row.path) }, t(row.phase === 'unknown' ? 'uploadChecked' : 'retry'))
+                : h('span', { style: styles.helper }, tr(t, row.phase, { percent: row.percent })),
+              row.phase !== 'uploadDone' && !busy ? h('button', {
+                type: 'button', style: styles.iconButton, 'aria-label': tr(t, 'uploadRemove', { name: row.file.name }),
+                onClick: () => setQueue((prev) => prev.filter((item) => item.id !== row.id)),
+              }, h(Icon, { name: 'close', size: 14 })) : null,
+            )),
+          ) : null,
+          queue.length ? h('div', { role: 'status', style: styles.helper }, tr(t, 'uploadSummary', { done, total: queue.length, failed: failed.length + invalid, unknown })) : null,
+          h('div', { style: { ...styles.formActions, justifyContent: 'flex-end' } },
+            busy ? h('button', { type: 'button', style: styles.secondaryButton, onClick: () => request.current?.abort() }, t('cancel'))
+              : h('button', { type: 'button', style: styles.secondaryButton, onClick: onClose }, t('close')),
+            !busy && retryable.length > 1 ? h('button', { type: 'button', style: styles.secondaryButton, onClick: () => run(retryable) }, tr(t, 'uploadRetry', { count: retryable.length })) : null,
+            !busy && ready.length ? h('button', { type: 'button', style: styles.primaryButton, onClick: () => run(ready) }, tr(t, 'uploadStart', { count: ready.length })) : null,
+          ),
+        ),
+      );
+    }
+
     function ImportDialog({ kb, t, onClose, onImported }) {
       const alive = useRef(true);
       const seq = useRef(0);
@@ -2702,6 +3055,7 @@ window.__ModuleLoader__.load({
       const [banner, setBanner] = useState(null);
       const [configOpen, setConfigOpen] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [uploadOpen, setUploadOpen] = useState(false);
       const [refreshing, setRefreshing] = useState(false);
 
       useEffect(() => {
@@ -2815,7 +3169,7 @@ window.__ModuleLoader__.load({
         }
       }, []);
 
-      const startSync = useCallback(async (mode, rebuild, quiet) => {
+      const startSync = useCallback(async (mode, rebuild, knowledgeBaseIds) => {
         if (syncBusyRef.current) return;
         if (index && index.available === false) return;
         syncBusyRef.current = true;
@@ -2823,6 +3177,7 @@ window.__ModuleLoader__.load({
         setRebuildConfirm(false);
         try {
           const params = rebuild ? { mode: 'deep', rebuild: true } : { mode: mode === 'deep' ? 'deep' : 'quick' };
+          if (knowledgeBaseIds) params.knowledgeBaseIds = knowledgeBaseIds;
           const res = await post('startSync', params);
           if (!alive.current) return;
           const idx = (res && res.index) || null;
@@ -2840,9 +3195,9 @@ window.__ModuleLoader__.load({
             }
           }
           if (res && res.alreadyRunning) {
-            if (!quiet) showBanner('info', t('syncAlreadyRunning'));
+            showBanner('info', t('syncAlreadyRunning'));
           } else if (res && res.started) {
-            if (!quiet) showBanner('info', tr(t, 'syncStarted', { mode: syncModeLabel(usedMode, t) }));
+            showBanner('info', tr(t, 'syncStarted', { mode: syncModeLabel(usedMode, t) }));
           }
           if (!idx || idx.running) await loadIndexStatus(true);
         } catch (err) {
@@ -3197,6 +3552,29 @@ window.__ModuleLoader__.load({
         }
       }, [resetBrowsing, loadKbs, kbQuery]);
 
+      const handleUploaded = (destination, scheduled) => {
+        if (!alive.current) return;
+        const kb = destination[0];
+        const folder = destination.length > 1 ? destination[destination.length - 1].id : null;
+        readerSeq.current += 1;
+        searchSeq.current += 1;
+        setReader(null);
+        setSearch(null);
+        setTitleInput('');
+        setRebuildConfirm(false);
+        setSelectedKb(kbItems.find((item) => item.id === kb.id) || kb);
+        setPath(destination);
+        setFolderId(folder);
+        loadItems(kb.id, folder, false, '');
+        if (scheduled) {
+          for (const delay of [1200, 3600]) {
+            importTimersRef.current.push(setTimeout(() => {
+              if (alive.current) loadIndexStatus(true);
+            }, delay));
+          }
+        }
+      };
+
       const handleImported = useCallback((result) => {
         const kbId = result && result.kbId;
         const count = result && typeof result.count === 'number' ? result.count : 0;
@@ -3550,6 +3928,10 @@ window.__ModuleLoader__.load({
           h('div', { key: 'index-bar-main', style: styles.indexBar },
             h('div', { style: styles.indexBarMain }, mainLines),
             h('div', { style: styles.indexActions, role: 'group', 'aria-label': t('indexTitle') },
+              selectedKb && h('button', {
+                type: 'button', style: btn(styles.smallButton, !available || busy), disabled: !available || busy,
+                onClick: () => startSync('quick', false, [selectedKb.id]),
+              }, t('syncCurrent')),
               h('button', {
                 type: 'button',
                 style: btn(styles.smallButton, !available || busy),
@@ -3575,16 +3957,18 @@ window.__ModuleLoader__.load({
             ),
           ),
         ];
-        parts.push(h('div', { key: 'index-helper', style: styles.indexNext }, t('indexButtonsHelper')));
+        const scope = index.syncKnowledgeBaseIds ? tr(t, 'syncCount', { count: index.syncKnowledgeBaseIds.length }) : t('syncAll');
+        const confirmText = tr(t, 'rebuildConfirm', { scope });
+        parts.push(h('div', { key: 'index-helper', style: styles.indexNext }, t('syncScope'), ' · ', scope));
         if (rebuildConfirm) {
           parts.push(h('div', {
             key: 'rebuild-confirm',
             id: 'index-rebuild-confirm',
             style: { ...styles.confirmBox, marginTop: 8, marginBottom: 0 },
             role: 'group',
-            'aria-label': t('rebuildConfirm'),
+            'aria-label': confirmText,
           },
-            h('span', { style: styles.confirmText }, t('rebuildConfirm')),
+            h('span', { style: styles.confirmText }, confirmText),
             h('div', { style: styles.confirmActions },
               h('button', {
                 type: 'button',
@@ -3645,8 +4029,8 @@ window.__ModuleLoader__.load({
               h('div', null, hostHint || (emptyIndex ? t('searchEmptyContentHint') : t('searchEmptyNoMatchHint'))),
               emptyIndex && canSync
                 ? h('div', { style: styles.emptyActions },
-                    h('button', { type: 'button', style: styles.secondaryButton, onClick: () => startSync('quick', false) },
-                      h(Icon, { name: 'refresh', size: 14 }), t('syncNow')),
+                    h('button', { type: 'button', style: styles.secondaryButton, onClick: () => startSync('quick', false, [selectedKb.id]) },
+                      h(Icon, { name: 'refresh', size: 14 }), t('syncCurrent')),
                   )
                 : null,
             ));
@@ -3769,6 +4153,10 @@ window.__ModuleLoader__.load({
               style: { ...styles.secondaryButton, padding: '9px 12px' },
               onClick: openImport,
             }, h(Icon, { name: 'link', size: 15 }), t('importButton')),
+            h('button', {
+              type: 'button', 'aria-haspopup': 'dialog', style: { ...styles.secondaryButton, padding: '9px 12px' },
+              onClick: () => setUploadOpen(true),
+            }, h(Icon, { name: 'upload', size: 15 }), t('uploadButton')),
           ),
           h('div', { style: styles.searchHintRow },
             h(Icon, { name: 'info', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', marginTop: 2 } }),
@@ -3873,6 +4261,11 @@ window.__ModuleLoader__.load({
         configOpen
           ? h(ConfigDialog, { ctx, t, onClose: closeConfig, onStatusChange: handleStatusChange, onIndexChange: applyIndexSnapshot })
           : null,
+        uploadOpen && selectedKb ? h(UploadDialog, {
+          initialPath: [{ id: selectedKb.id, name: selectedKb.name || selectedKb.id },
+            ...(folderId ? (path[path.length - 1]?.id === folderId ? path.filter((part) => part.id !== selectedKb.id) : [{ id: folderId, name: folderId }]) : [])],
+          t, onClose: () => setUploadOpen(false), onUploaded: handleUploaded,
+        }) : null,
         importOpen && selectedKb
           ? h(ImportDialog, { kb: selectedKb, t, onClose: closeImport, onImported: handleImported })
           : null,

@@ -341,6 +341,41 @@ async function run() {
   });
 
   // ------------------------------------------------------------------ local indexer (no embedding)
+  await check('saved scope and one-off rebuild isolate directories, search results and heartbeat', async () => {
+    state = makeState();
+    const visited = new Set();
+    const scoped = createIndexer(makeCtx({ store: makeStore() }), indexerConfig('scoped', { syncKnowledgeBaseIds: [KB2] }), {
+      api: (...args) => {
+        if (args[1] === 'get_knowledge_list') visited.add(args[2].knowledge_base_id);
+        return fakeUpstream(...args);
+      },
+      readMedia: fakeReadMedia,
+    });
+    try {
+      await scoped.syncIndex();
+      assertEqual([...visited].join(), KB2);
+      const saved = await scoped.indexStatus();
+      assertEqual(saved.settings.syncKnowledgeBaseIds.join(), KB2);
+      visited.clear();
+      await scoped.syncIndex({ rebuild: true, knowledge_base_ids: [KB1, KB1] });
+      assertEqual([...visited].join(), KB1);
+      const after = await scoped.indexStatus();
+      assertEqual(after.index.docs.indexed, 4);
+      assertEqual(after.index.lastSyncAt, saved.index.lastSyncAt);
+      assertEqual((await scoped.searchContent({ query: '回滚', knowledgeBaseId: KB2, mode: 'local' })).total, 1);
+      let rejected = false;
+      try {
+        await scoped.syncIndex({ rebuild: true, knowledge_base_ids: [KB2, 'missing'] });
+      } catch (error) {
+        rejected = error.message.includes('missing');
+      }
+      assert(rejected, 'invalid scope must fail before rebuilding');
+      assertEqual((await scoped.indexStatus()).index.docs.indexed, 4);
+    } finally {
+      scoped.stop();
+    }
+  });
+
   let indexer = createIndexer(makeCtx({ store: makeStore() }), indexerConfig('idx-unit'), {
     api: fakeUpstream,
     readMedia: fakeReadMedia,
@@ -742,6 +777,7 @@ async function run() {
     const saved = await callRoute(handler, {
       action: 'saveSettings',
       syncEnabled: true,
+      syncKnowledgeBaseIds: [KB1, ` ${KB1} `, KB2],
       syncIntervalMinutes: 60,
       deepSyncHours: 12,
       embedding: { dimensions: 8, batchSize: 4 },
@@ -752,6 +788,7 @@ async function run() {
     assertEqual(editor.calls.length, 1);
     assertEqual(editor.calls[0].entry.options.id, 'ima');
     assertEqual(editor.current.syncEnabled, true);
+    assertEqual(editor.current.syncKnowledgeBaseIds.join(), [KB1, KB2].join());
     assertEqual(editor.current.syncIntervalMinutes, 60);
     assertEqual(editor.current.deepSyncHours, 12);
     assertEqual(editor.current.embedding.dimensions, 8);
@@ -796,9 +833,9 @@ async function run() {
     assertIncludes(error.message, '不支持从界面保存插件配置');
   });
 
-  await check('agent tools expose 10 ima_* tools including content search and sync', async () => {
+  await check('agent tools expose 11 ima_* tools including uploads, content search and sync', async () => {
     const tools = createImaTools(ctx, serviceConfig, { service });
-    assertEqual(tools.length, 10);
+    assertEqual(tools.length, 11);
     const names = tools.map((tool) => tool.name).sort();
     for (const expected of [
       'ima_search_knowledge_base',
@@ -809,6 +846,7 @@ async function run() {
       'ima_get_note_content',
       'ima_get_addable_knowledge_base_list',
       'ima_import_urls',
+      'ima_upload_file',
       'ima_search_content',
       'ima_sync_index',
     ]) {
@@ -820,6 +858,9 @@ async function run() {
     assertEqual(searchTool.parameters.properties.mode.enum.join(','), 'auto,local,hybrid');
     assertEqual(syncTool.parameters.properties.mode.enum.join(','), 'quick,deep');
     assertEqual(syncTool.parameters.properties.rebuild.type, 'boolean');
+    assertEqual(syncTool.parameters.properties.knowledge_base_ids.type, 'array');
+    const scoped = await syncTool.execute({ knowledge_base_ids: [KB2] });
+    assertEqual(scoped.result.knowledge_base_ids.join(), KB2);
     const rendered = searchTool.output.render({ query: '部署' }, { items: [{ mediaId: 'x' }] });
     assertEqual(rendered[0].type, 'text');
     assertIncludes(rendered[0].text, '"mediaId"');
@@ -865,6 +906,8 @@ async function run() {
     await expectRouteError(handler, { action: 'toString' }, 400, '未知操作：toString');
     await expectRouteError(handler, { action: 'startSync', mode: 'turbo' }, 400, 'mode 必须是 quick 或 deep');
     await expectRouteError(handler, { action: 'startSync', rebuild: 'yes' }, 400, 'rebuild 必须是布尔值');
+    await expectRouteError(handler, { action: 'startSync', knowledgeBaseIds: [] }, 400, '非空');
+    await expectRouteError(handler, { action: 'saveSettings', syncKnowledgeBaseIds: [' '] }, 400, '非空');
     await expectRouteError(handler, { action: 'indexStatus', foo: 1 }, 400, '不接受参数');
 
     const badJson = await handler(

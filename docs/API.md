@@ -5,7 +5,7 @@ half (`client.js`). Both halves ship in the package `dsh-tencent-ima`.
 
 ## Transport
 
-- The Host registers one `ctx.connection.fetch` route: `path: '/api/dsh-ima'`,
+- The Host registers a JSON `ctx.connection.fetch` route at `path: '/api/dsh-ima'`,
   `methods: ['GET', 'POST']`, `requestBody: 'buffered'`.
 - The Client calls `fetch('api/dsh-ima', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...params }) })`.
   (Relative path, exactly like `@local/sticky-notes` uses `api/sticky-notes`.)
@@ -17,6 +17,21 @@ half (`client.js`). Both halves ship in the package `dsh-tencent-ima`.
     The client shows `error` directly. API key material never appears in any response or error.
 - All actions except `status`, `saveCredentials`, `clearCredentials`, `testConnection` require
   configured credentials; if missing, the Host returns HTTP 400 with an actionable Chinese error.
+
+## File upload
+
+Send one file per `POST /api/dsh-ima/upload`. Set `Content-Type` to `application/octet-stream`
+and send the raw bytes. Encode each of the following header values with `encodeURIComponent`.
+
+- `X-Ima-Kb` identifies the writable destination knowledge base.
+- `X-Ima-Folder` identifies an existing folder. Omit it for the root.
+- `X-Ima-Name` specifies the filename including its extension.
+
+The Host checks the filename and file size, checks for existing names, creates the media,
+transfers its bytes to Tencent COS, then adds the media to the knowledge base. A duplicate
+name stops the upload. Successful responses include `ok`, `name`, `mediaId` and
+`syncScheduled`. The last field reports whether a local refresh was queued. The queue
+uses the configured automatic sync scope. Indexing support depends on the document type.
 
 ## Credential precedence (Host)
 
@@ -357,10 +372,12 @@ Request: `{ "action": "testEmbedding" }`
 
 ### `startSync`
 
-Request: `{ "action": "startSync", "mode"?: "quick" | "deep", "rebuild"?: boolean }`
+Request: `{ "action": "startSync", "mode"?: "quick" | "deep", "rebuild"?: boolean, "knowledgeBaseIds"?: string[] | null }`
 
 - Starts a background sync and returns immediately. `mode` defaults to `"quick"`; `rebuild: true`
-  implies `"deep"` and clears the local index first.
+  implies `"deep"` and rebuilds the selected bases. Omit `knowledgeBaseIds` for the stored
+  `syncKnowledgeBaseIds` setting, pass `null` for all visible bases, or send a nonempty
+  array of IDs for a one-time selection.
 - Response: `{ "ok": true, "started": true, "alreadyRunning": false, "mode": "quick", "index": <IndexStatus> }`.
   When a sync is already running: `started: false, alreadyRunning: true`, `index.runningMode`
   tells which one; the Client just keeps polling `indexStatus`.

@@ -51,6 +51,9 @@ Content column (right, flexible):
 - No KB selected: calm placeholder ("选择左侧知识库开始浏览"). The index bar and its sync
   buttons stay visible below the placeholder so an empty or stale index can be filled without
   selecting a knowledge base first.
+- The “上传文件” action opens a queue that shows the destination knowledge base and folder.
+  Accept dropped files and multiple selections. Show progress for each file, surface name
+  conflicts, and allow retrying failed items individually. Refresh the destination on success.
 - Selected KB header: name, description, count; action row with an "导入链接" button, a
   search-mode segmented control (`标题` / `全文`, plus `语义` only when `index.embedding.ready`
   is true), and the search input (Enter or button triggers the search for the active mode).

@@ -1,6 +1,6 @@
 # dsh-tencent-ima
 
-An open-source [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin for Tencent ima knowledge bases. It ships 10 agent tools **and** a built-in Web UI for browsing, searching, reading and importing ima content. Since v0.3 it also includes a **local full-text index with heartbeat sync** and **optional OpenAI-compatible vector search** (vectors stay on this machine; off by default). Remote vector databases are not part of v0.3 and are deferred to the next phase.
+An open-source [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin for Tencent ima knowledge bases. It ships 11 agent tools **and** a built-in Web UI for browsing, searching, reading and importing ima content. Since v0.3 it also includes a **local full-text index with heartbeat sync** and **optional OpenAI-compatible vector search** (vectors stay on this machine; off by default). Remote vector databases are not part of v0.3 and are deferred to the next phase.
 
 It ports the ima OpenAPI capabilities behind the QClaw / WorkBuddy `ima-mcp` connector (wiki `openapi/wiki/v1`, note `openapi/note/v1`) to DSH directly. No WorkBuddy or OAuth connector is required: use a Client ID and API Key issued by the ima developer platform.
 
@@ -15,7 +15,7 @@ It ports the ima OpenAPI capabilities behind the QClaw / WorkBuddy `ima-mcp` con
 
 ### Agent tools
 
-v0.3 adds `ima_search_content` and `ima_sync_index`, for 10 tools total:
+v0.3 adds `ima_search_content` and `ima_sync_index`, for 11 tools total:
 
 | Tool | Purpose |
 | --- | --- |
@@ -27,10 +27,17 @@ v0.3 adds `ima_search_content` and `ima_sync_index`, for 10 tools total:
 | `ima_get_note_content` | Full text of a note |
 | `ima_get_addable_knowledge_base_list` | List knowledge bases where the account may add content (for `ima_import_urls`) |
 | `ima_import_urls` | **Write action**: add 1–10 http/https links to a knowledge base (optionally a folder). No delete or edit |
+| `ima_upload_file` | **Write action**. Supply `knowledge_base_id`, a local workspace-relative `file_path`, and optionally `folder_id` for an existing folder. Each call uploads one file. The destination defaults to the root. |
 | `ima_search_content` (new in v0.3) | Search note and Markdown **bodies** in the local index (titles are weighted 3× in BM25). Arguments: `query` (required, ≤200 chars), `knowledge_base_id` (optional, limits to one knowledge base), `limit` (1–50, default 10), `mode` (`auto` / `local` / `hybrid`; `auto` uses hybrid when current vectors are available, otherwise local). Never calls ima; `local` mode makes no external requests. Returns the best snippet per document, how it matched, and index status; an empty index returns a hint to sync first |
 | `ima_sync_index` (new in v0.3) | Sync the local index. Arguments: `mode` (`quick` default / `deep`), `rebuild` (boolean; `true` clears the local index first and runs a deep sync, implying `deep`). The tool waits for the sync to finish and returns the latest index state (may take tens of seconds); the UI buttons (**Sync now / Deep sync / Rebuild index**) run in the background and poll progress, which is also available via `indexStatus` |
 
 `media_type` in lists and results: `7` file/Markdown, `9` image, `11` note, `99` folder. Pagination: continue only while `is_end` is `false`; when `is_end` is `true` you are at the last page (ignore any `next_cursor`).
+
+### Upload files
+
+Open a writable knowledge base, navigate to the destination folder, choose **Upload files** and confirm the destination before uploading. The plugin checks for duplicate names, sends the file to Tencent COS and adds it to ima. Rename duplicates before retrying. After a connection loss, check whether the file already appears in the destination before retrying.
+
+The per-file limits are 10 MiB for Excel, CSV, TXT, Markdown, HTML and XMind, 30 MiB for PNG, JPEG and WebP, 50 MiB for EPUB and 200 MiB for PDF, Word, PPT, MP3, M4A, WAV and AAC. With automatic sync enabled, uploads trigger a quick sync for the affected bases within the selected scope. Local full-text indexing covers notes and Markdown.
 
 ### Web UI
 
@@ -82,6 +89,12 @@ plugin_manager install_bundle target: "C:/path/to/dsh-tencent-ima"
 > With a linked checkout, code changes are not hot-loaded into an existing session: disable and re-enable the plugin on the **Plugins** page, or restart DSH.
 
 Requirements: a DSH version with Web client plugin support (this plugin uses Host/Client capabilities including `plugins.bundle.config` and `connection.fetch`). The local full-text index relies on Node's built-in `node:sqlite` (verified on Node 22.23 / 24.21); if it is unavailable in the current DSH/Node combination, `indexStatus.available` is `false` and title search, import and reading still work.
+
+### Run as a Stillpoint managed plugin (Host side)
+
+Run `npm run build:stillpoint` to produce `dist/ima-stillpoint.cjs` (about 92 KB, under Stillpoint's 128 KiB import limit). Import that file under Stillpoint's **Managed plugins** settings: Stillpoint encrypts the source, starts it in memory while unlocked, and unmounts it when locked. The build contains the 11 Host agent tools, local index/sync and the `/api/dsh-ima` and `/api/dsh-ima/upload` routes; it does not include the Web UI `client.js`.
+
+Managed mode has no ordinary profile entry, so sync and embedding settings cannot be edited from the UI, and `config` from `cordis.patch.yml` is not passed in (defaults apply and embedding stays disabled). Configure ima credentials in the normal plugin UI first (they are stored in DSH credential storage and remain readable by the managed host), or use `~/.config/ima/client_id` and `api_key`. After verifying that the managed copy starts, disable the ordinary `dsh-tencent-ima` entry on the **Plugins** page to avoid duplicate tool registration. Requires Stillpoint 1.0.14 or newer, which forwards the exported `inject` declaration to Cordis.
 
 ## Configuration and credentials
 
@@ -223,7 +236,7 @@ Live index state (last attempt/success times, mode, errors, next sync time, inde
 - **`node:sqlite` availability**: the local index relies on Node's built-in `node:sqlite` (available on Node 22.23 / 24.21 and may emit an experimental warning); if it is unavailable in the current DSH/Node combination, `indexStatus.available` is `false`, full-text/semantic search is unavailable, and title search, import and reading still work.
 - **Title search remains limited**: `ima_search_knowledge` / `ima_search_knowledge_base` match titles/names only (ima server behavior), not note bodies; high-frequency calls are easily rate-limited.
 - Only capabilities exposed by ima OpenAPI: search, browse, read, import links. No delete, rename, move or knowledge-base creation.
-- `ima_import_urls` is the only write action and accepts http/https URLs only; no test data is written to real knowledge bases.
+- `ima_import_urls` and `ima_upload_file` write to the destination knowledge base. Run `npm run test:offline` to test uploads, indexing and sync with simulated data.
 - Note bodies use `target_content_format: 0` (plain text); Markdown is shown as source.
 - Signed URLs returned by ima (images, Markdown) expire; reopen the item to refresh.
 - Tool output is not cached; long notes/files consume context (`ima_get_media_info` truncates the inlined `note_content` at 8,000 characters and points to `ima_get_note_content`, which returns the full text; the Web reader caps at 200,000 characters).
@@ -245,14 +258,14 @@ Layout:
 
 - `package.json`: bundle manifest (`dsh.bundle.patch`, `dsh.client`, `exports`, `files`, MIT)
 - `cordis.patch.yml`: bundle patch inserting the `id: ima` row with `config: {}`
-- `index.js`: Host entry; registers 10 tools and the `/api/dsh-ima` route and starts the local index and heartbeat sync
+- `index.js`: Host entry; registers 11 tools and the `/api/dsh-ima` and `/api/dsh-ima/upload` routes and starts the local index and heartbeat sync
 - `lib/ima-api.js`: credential resolution/status/save, ima requests, timeouts and error sanitization
 - `lib/service.js`: Host service actions shared by agent tools and the Web UI, including the v0.3 actions (`indexStatus`, `saveSettings`, `saveEmbeddingKey`, `clearEmbeddingKey`, `testEmbedding`, `startSync`, `searchContent`)
 - `lib/local-index.js`: local SQLite index (`node:sqlite`; document catalog, chunks, CJK-bigram FTS5/BM25, optional chunk vectors and cosine search)
 - `lib/indexer.js`: index synchronizer (quick / deep / rebuild, content hash comparison, heartbeat scheduling, early stop on rate limits)
 - `lib/embedding.js`: OpenAI-compatible embedding client (key resolution and precedence, URL validation, batched requests, timeouts, error sanitization, test call)
 - `lib/route.js`: `/api/dsh-ima` HTTP route
-- `lib/tools.js`: 10 agent tool definitions, argument validation and rendering
+- `lib/tools.js`: 11 agent tool definitions, argument validation and rendering
 - `test/`: integration tests run by `npm test` (credentials/route/tools/read-only endpoints plus v0.3 index, sync and embedding tests)
 - `client.js`: DSH Web client (sidebar entry, ima page, search modes and index bar, config dialog, Plugins config page); single file, no external dependencies
 - `locale/{en,zh}.json`: plugin metadata and detail-page description

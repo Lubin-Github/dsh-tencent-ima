@@ -47,7 +47,8 @@
     }
   },
   "scripts": {
-    "test": "node test/service.test.mjs && node test/v03.test.mjs"
+    "test": "npm run test:offline && node test/service.test.mjs",
+    "test:offline": "node test/v03.test.mjs && node test/upload.test.mjs && node test/upload-tool.test.mjs && node test/upload-route.test.mjs"
   },
   "repository": {
     "type": "git",
