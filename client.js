@@ -2637,7 +2637,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function SidebarEntry({ active, ctx, t }) {
+    function SidebarEntry({ active, size = 22, ctx, t }) {
       useLocaleSnapshot(ctx);
       return h('span', {
         title: t('navTitle'),
@@ -2646,7 +2646,7 @@ window.__ModuleLoader__.load({
           display: 'grid',
           placeItems: 'center',
         },
-      }, h(Icon, { name: 'ima', size: 22 }));
+      }, h(Icon, { name: 'ima', size }));
     }
 
     function ImaPage({ ctx, t }) {

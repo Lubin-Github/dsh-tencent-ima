@@ -4,6 +4,9 @@
   "description": "Tencent ima knowledge base, notes and URL import for DeepSeek Harness: agent tools plus a Web UI with credential configuration.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
