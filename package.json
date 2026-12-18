@@ -1,7 +1,7 @@
 {
   "name": "dsh-tencent-ima",
   "version": "0.3.0",
-  "description": "Tencent ima knowledge base, notes and URL import for DeepSeek Harness: agent tools plus a Web UI with credential configuration.",
+  "description": "Tencent ima knowledge base, notes, file upload and URL import for DeepSeek Harness: 11 agent tools and a Web UI with rich previews (Markdown, images, PDF and TXT), local index/sync and credential configuration.",
   "license": "MIT",
   "type": "module",
   "engines": {

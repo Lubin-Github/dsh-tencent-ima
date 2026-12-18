@@ -141,9 +141,9 @@ Request: `{ "action": "listKnowledge", "knowledgeBaseId": string, "folderId"?: s
 ```
 
 - `id` is the media id used by `readMedia` (keep the exact upstream `media_id` string; it may
-  start with `note_`, `markdown_`, `folder_`, `img_`).
-- `type`: upstream `media_type`: `99` folder, `11` note, `7` markdown, `9` image; other values
-  may appear and must be handled generically.
+  start with `note_`, `markdown_`, `folder_`, `img_`, `pdf_`, `word_` or `txt_`).
+- `type`: upstream `media_type`: `99` folder, `11` note, `7` markdown, `9` image, `1` PDF,
+  `3` Word document, `13` TXT file; other values may appear and must be handled generically.
 - `path` is the breadcrumb from the knowledge-base root to the current folder (always non-empty
   when the API returns `current_path`; the client may fall back to `[]`).
 
@@ -172,8 +172,10 @@ Request: `{ "action": "searchKnowledge", "knowledgeBaseId": string, "query": str
 
 Request: `{ "action": "readMedia", "mediaId": string }`
 
-- Note and markdown content are fetched on the Host (never hand a signed markdown URL to the
-  Client unless it is an image). Image items may return a signed URL for display.
+- Note, markdown and TXT content are fetched on the Host from signed URLs (never hand a signed
+  markdown URL to the Client). PDF and image items return a signed URL for direct display by
+  the Client. Markdown is returned as source text; rich rendering and URL safety live in the
+  Client. Raw HTML in Markdown must not be injected as HTML.
 - Response data:
 
 ```json
@@ -185,15 +187,26 @@ Request: `{ "action": "readMedia", "mediaId": string }`
 ```
 
 ```json
+{ "kind": "text", "content": "…plain text…", "length": 4096, "truncated": false }
+```
+
+```json
 { "kind": "image", "url": "https://…" }
+```
+
+```json
+{ "kind": "pdf", "url": "https://…" }
 ```
 
 ```json
 { "kind": "unsupported", "mediaType": 42 }
 ```
 
-- `length` is the full character length before truncation; `content` is capped at 200,000
-  characters and `truncated` is `true` when capped (client shows a note).
+- `length` is the full character length before truncation; `content` for note, markdown and
+  TXT is capped at 200,000 characters and `truncated` is `true` when capped (the client shows
+  a notice). Image and PDF responses have no `content` or `length`.
+- Word (`3`) and unknown media types return `kind: "unsupported"` with the upstream
+  `mediaType`; the client shows a non-blocking notice.
 - Upstream failure → HTTP 502/400 with `{ ok:false, error }`.
 
 ### `addableKnowledgeBases`

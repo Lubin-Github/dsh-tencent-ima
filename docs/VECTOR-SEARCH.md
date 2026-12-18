@@ -8,10 +8,10 @@
 
 截至 v0.3.0（本仓库当前版本）：
 
-- **已实施：本地全文检索**。Host 用 Node 内置 `node:sqlite` 建立独立 SQLite 索引（默认 `~/.dsh/ima-index/index.sqlite`，可用 `indexDir` 配置），索引笔记与 Markdown 正文；应用层 CJK bigram + ASCII 词分词、FTS5/BM25（标题 3× 权重）。新增 `ima_search_content`（`mode`: `auto` / `local` / `hybrid`）与 `ima_sync_index` 两个工具（共 10 个），以及 `indexStatus`、`searchContent`、`startSync` 等 action；Web 界面提供「标题 / 全文 / 语义」搜索模式、索引状态栏与「立即同步 / 深度同步 / 重建索引」按钮。无 Key；`local` 模式不产生任何外部请求。
+- **已实施：本地全文检索**。Host 用 Node 内置 `node:sqlite` 建立独立 SQLite 索引（默认 `~/.dsh/ima-index/index.sqlite`，可用 `indexDir` 配置），索引笔记与 Markdown 正文；应用层 CJK bigram + ASCII 词分词、FTS5/BM25（标题 3× 权重）。新增 `ima_search_content`（`mode`: `auto` / `local` / `hybrid`）与 `ima_sync_index` 两个本地索引工具，与其余 9 个在线工具合计 11 个，以及 `indexStatus`、`searchContent`、`startSync` 等 action；Web 界面提供「标题 / 全文 / 语义」搜索模式、索引状态栏与「立即同步 / 深度同步 / 重建索引」按钮。无 Key；`local` 模式不产生任何外部请求。阅读器已支持 Markdown 富文本、图片、PDF 与 TXT 预览，但全文/语义索引仍只收笔记与 Markdown 正文；PDF/TXT 不参与检索，Word 等类型仅提示暂不支持。
 - **已实施：心跳同步**。`syncEnabled`（默认 `true`）、`syncIntervalMinutes`（5–1440，默认 30）、`deepSyncHours`（0–168，默认 24；`0` = 仅手动）控制 `quick` / `deep` / `rebuild` 三种同步；仅在 DSH 打开时运行，启动时补一次过期同步，遇 ima 限流（`200001`）提前结束并记录 `lastError`，下轮心跳重试。列表 API 没有 `updated_at`，正文编辑靠深度同步发现。
 - **已实施（简化版 v0.3b）：可选外部 embedding**。默认关闭；配置 `embedding.{enabled,baseUrl,model,dimensions,batchSize,timeoutMs}`，Key 存 DSH 凭据存储 `IMA_EMBEDDING_API_KEY`（> 配置 > 环境变量）；调用 OpenAI 兼容 `POST {baseUrl}/embeddings`；向量以 float32 存本机 SQLite，查询时在 Host 内做余弦相似度，并与 BM25 结果按 RRF（k=60）融合；失败或当前向量缺失时自动降级为本地全文（`degraded`）。Base URL 仅允许 `https://` 或本机回环 `http://`。
-- **未实施 / 延后**：远程向量数据库（Qdrant 等）延后到下一阶段；按 KB 排除 embedding（`excludeKbIds`）、标题 API 参与 RRF 融合、`topK` 配置、ANN/量化、PDF/docx/OCR 均未纳入 v0.3。
+- **未实施 / 延后**：远程向量数据库（Qdrant 等）延后到下一阶段；按 KB 排除 embedding（`excludeKbIds`）、标题 API 参与 RRF 融合、`topK` 配置、ANN/量化、PDF/docx/OCR 解析与检索均未纳入 v0.3（PDF/TXT 预览不等于正文入索引）。
 - **仍待实测**：真实 embedding Provider 的延迟、费用与限流表现；语义混合检索相对 BM25 的实际召回增益（§2.3 / §3.2 的结论仍基于词法实测与估算）。
 
 实现与接口契约以 [docs/API.md](API.md)、[docs/UI-SPEC.md](UI-SPEC.md) 与 [README.md](../README.md) 为准。
@@ -49,7 +49,7 @@
 | 空知识库 1 / 空知识库 2 | 0 | — | — |
 | **合计** | **23 篇（12 note + 11 md）** | **10 项** | **111,918** |
 
-- 拉取 23 篇耗时 **28.4 s**（并发 2 + 120 ms 间隔；note 需 2 次调用：`get_media_info` + `get_doc_content`；md 为 `get_media_info` + 签名 URL 下载），0 失败。项目库的 4 张 PNG 位于其 `UI` 文件夹下；PDF/docx/other 类型经 `get_media_info` 拿不到正文，当前 [lib/service.js](../lib/service.js) 的 `readMedia` 也只支持 note/markdown/image。
+- 拉取 23 篇耗时 **28.4 s**（并发 2 + 120 ms 间隔；note 需 2 次调用：`get_media_info` + `get_doc_content`；md 为 `get_media_info` + 签名 URL 下载），0 失败。项目库的 4 张 PNG 位于其 `UI` 文件夹下；分析阶段 PDF/docx/other 类型经 `get_media_info` 拿不到正文，当时的 [lib/service.js](../lib/service.js) `readMedia` 也只支持 note/markdown/image；当前 v0.3 阅读器另支持 PDF 与 TXT 预览（不解析正文、不入全文索引）。
 - 列表项字段只有 `media_id/title/media_type/parent_folder_id/tags` 等，**没有更新时间** → 增量同步必须重新取正文并按 hash 比对。
 
 ### 2.3 本地原型与实测结果
@@ -150,7 +150,7 @@
 ### 4.4 兼容性与边界
 - 新增能力为**可选增量**：不改现有 8 工具、路由 action、数据字段；v0.3 新增工具 `ima_search_content`、`ima_sync_index`，新增 action：`indexStatus`、`saveSettings`、`saveEmbeddingKey`、`clearEmbeddingKey`、`testEmbedding`、`startSync`、`searchContent`（契约见 [docs/API.md](API.md)）；旧调用方零影响。
 - 无新 npm 依赖：`node:sqlite`（Node 22.23/24.21 均可用；Electron 24.21 实测通过，注意仅实验性警告）、`fetch`、`node:crypto`、`node:fs`。
-- 非文本（PDF/docx/图片/OCR）不在本方案内：ima API 不返回正文；v0.3 只把非文本记为 `skipped`，不做解析/OCR/vision。`kol`/UI 风格这类内容可能仅存在于图片，是否值得单独做解析属于后续决策。
+- 非文本（PDF/docx/图片/OCR）不进入全文索引与向量方案：ima API 不返回可检索正文；v0.3 把非文本记为 `skipped`，不做解析/OCR/vision。阅读器另行支持 PDF/TXT 预览，但仍不将其写入索引。`kol`/UI 风格这类内容可能仅存在于图片，是否值得单独做解析属于后续决策。
 - 远程向量数据库（Qdrant 等）不在 v0.3 范围内，延后到下一阶段；v0.3 的向量仅存本机 SQLite，查询为 Host 内暴力余弦（万级 chunk 以上再考虑 ANN/量化）。
 
 ## 5. 成本、性能与风险小结

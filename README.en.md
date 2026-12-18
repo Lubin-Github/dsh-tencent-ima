@@ -1,6 +1,6 @@
 # dsh-tencent-ima
 
-An open-source [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin for Tencent ima knowledge bases. It ships 11 agent tools **and** a built-in Web UI for browsing, searching, reading and importing ima content. Since v0.3 it also includes a **local full-text index with heartbeat sync** and **optional OpenAI-compatible vector search** (vectors stay on this machine; off by default). Remote vector databases are not part of v0.3 and are deferred to the next phase.
+An open-source [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin for Tencent ima knowledge bases. It ships 11 agent tools **and** a built-in Web UI for browsing, searching, **rich previews** and importing ima content. The reader renders Markdown, opens images in a large preview, embeds PDFs and shows TXT files. Since v0.3 it also includes a **local full-text index with heartbeat sync** and **optional OpenAI-compatible vector search** (vectors stay on this machine; off by default). Remote vector databases are not part of v0.3 and are deferred to the next phase.
 
 It ports the ima OpenAPI capabilities behind the QClaw / WorkBuddy `ima-mcp` connector (wiki `openapi/wiki/v1`, note `openapi/note/v1`) to DSH directly. No WorkBuddy or OAuth connector is required: use a Client ID and API Key issued by the ima developer platform.
 
@@ -8,6 +8,7 @@ It ports the ima OpenAPI capabilities behind the QClaw / WorkBuddy `ima-mcp` con
 - Version: 0.3.0
 - Repository: [Lubin-Github/dsh-tencent-ima](https://github.com/Lubin-Github/dsh-tencent-ima)
 - No runtime dependencies and no build step; the Host is plain ESM, the Web client is a single `client.js`; the local index uses Node's built-in `node:sqlite` (no new npm dependency)
+- Rich preview reader: renders Markdown headings, lists, tables, blockquotes, code blocks, safe links and images; images open in a lightbox; PDFs display inline with an open-in-new-tab link; TXT and notes display as plain text
 - New in v0.3: local full-text search (CJK bigram FTS5 / BM25, zero keys, zero external egress), heartbeat sync (quick / deep / rebuild), optional external embedding (vectors stored locally, off by default), and **Title / Full-text / Semantic** search modes plus an index status bar in the Web UI
 - 中文文档：[README.md](README.md)
 
@@ -31,7 +32,7 @@ v0.3 adds `ima_search_content` and `ima_sync_index`, for 11 tools total:
 | `ima_search_content` (new in v0.3) | Search note and Markdown **bodies** in the local index (titles are weighted 3× in BM25). Arguments: `query` (required, ≤200 chars), `knowledge_base_id` (optional, limits to one knowledge base), `limit` (1–50, default 10), `mode` (`auto` / `local` / `hybrid`; `auto` uses hybrid when current vectors are available, otherwise local). Never calls ima; `local` mode makes no external requests. Returns the best snippet per document, how it matched, and index status; an empty index returns a hint to sync first |
 | `ima_sync_index` (new in v0.3) | Sync the local index. Arguments: `mode` (`quick` default / `deep`), `rebuild` (boolean; `true` clears the local index first and runs a deep sync, implying `deep`). The tool waits for the sync to finish and returns the latest index state (may take tens of seconds); the UI buttons (**Sync now / Deep sync / Rebuild index**) run in the background and poll progress, which is also available via `indexStatus` |
 
-`media_type` in lists and results: `7` file/Markdown, `9` image, `11` note, `99` folder. Pagination: continue only while `is_end` is `false`; when `is_end` is `true` you are at the last page (ignore any `next_cursor`).
+`media_type` in lists and results: `1` PDF, `3` Word document, `7` file/Markdown, `9` image, `11` note, `13` TXT file, `99` folder. The reader previews PDF, Markdown, images, notes and TXT; Word and other types show an "unsupported preview" notice. Pagination: continue only while `is_end` is `false`; when `is_end` is `true` you are at the last page (ignore any `next_cursor`).
 
 ### Upload files
 
@@ -51,7 +52,14 @@ Once enabled, the DSH Web GUI gets:
     - **Semantic**: local BM25 + local vector hybrid search (RRF, k=60); when the embedding provider is unavailable or current vectors are missing, it falls back to local full-text and shows a fallback notice above the results.
   - **Local index status bar and sync buttons**: indexed documents, skipped items, chunks, last sync and next sync times; buttons for **Sync now** (quick), **Deep sync** (re-reads every body to detect edits; the explanation is always visible, not only a tooltip) and **Rebuild index** (inline confirmation, clears the index first, then deep sync). The index bar is shown even before a knowledge base is selected; buttons are disabled while a sync runs; progress is polled, and on completion the UI shows success, a partial-success warning (some documents failed) or an error, and refreshes the current list/search. Full-text / semantic search returns at most 30 results per request (disclosed in the UI).
   - With an empty index, **Full-text / Semantic** show an empty state with a sync call-to-action; when the local index is unavailable, a warning is shown while title search, import and reading still work.
-  - Reader, link import, status pill and configuration dialog keep their existing behavior; after a successful import the Host queues a quick sync (if a sync is already running, it runs right after that one finishes), so newly imported links do not wait for the next heartbeat.
+  - **Rich preview reader**: opens an item in place inside the content column, with **Back** returning to the previous list or search results.
+    - Markdown (`7`): renders headings, emphasis, strikethrough, lists, tables, blockquotes, fenced/inline code, safe `http(s)` and `mailto` links, and `http(s)` images; raw HTML is shown as text and is never executed or injected into the page. Clicking an image opens a large preview.
+    - Image (`9`): displayed inline; clicking opens the large preview. Images load from the signed URL returned by ima with a `no-referrer` policy.
+    - PDF (`1`): embedded with an iframe and an **Open in new tab** link.
+    - TXT (`13`) and note (`11`): shown as plain text with line breaks preserved; note text is still read with `target_content_format: 0`.
+    - Word (`3`) and other unsupported types: show an explanatory notice; no parsing or execution is attempted.
+    - Text-like content keeps the Copy button, retry on load failure, and a truncation notice above 200,000 characters.
+  - Link import, status pill and configuration dialog keep their existing behavior; after a successful import the Host queues a quick sync (if a sync is already running, it runs right after that one finishes), so newly imported links do not wait for the next heartbeat.
 - A **configuration section on the Plugins detail page** for `dsh-tencent-ima`, split into **ima credentials**, **Local index & sync** and **Vector search (optional)**: inspect credential sources, save/clear credentials, test the connection; toggle automatic sync, set the sync interval and deep-sync interval, inspect index status and index directory; configure the embedding Base URL / model / dimensions / batch size / timeout, separately save or clear the embedding key, and test the embedding model.
 - Saving settings writes the profile plugin config through DSH's configuration editor (the plugin may reload; the UI waits and re-fetches state); ima credentials and the embedding key are stored separately in the DSH credential store, not in the config file.
 - English/Chinese follows the DSH language. Secrets stay on the Host and are never sent back to the browser; the embedding key is only sent as `Authorization: Bearer` to the configured embedding provider.
@@ -74,6 +82,24 @@ plugin_manager install_bundle target: "dsh-tencent-ima"
 
 Enable it on the **Plugins** page. To upgrade, install `dsh-tencent-ima@<version>`; restart DSH or reopen the session after replacing/upgrading a bundle so new code is loaded.
 
+### From a GitHub Release (pinned version)
+
+The [v0.3.0 release asset](https://github.com/Lubin-Github/dsh-tencent-ima/releases/download/v0.3.0/dsh-tencent-ima-0.3.0.tgz) is pinned to that version and avoids npm's publication cooldown or registry sync delay:
+
+```sh
+dsh plugin --profile web add https://github.com/Lubin-Github/dsh-tencent-ima/releases/download/v0.3.0/dsh-tencent-ima-0.3.0.tgz
+```
+
+Use `--profile desktop` instead of `--profile web` on Desktop. After installing, refresh DSH and enable (or confirm) `dsh-tencent-ima` on the **Plugins** page.
+
+### From DSH Discover (custom plugin index)
+
+1. Open **Plugins → Experimental plugins** and enable **Custom plugin index**.
+2. In **Discover → Add index source**, paste [`plugin-index.json`](https://raw.githubusercontent.com/Lubin-Github/dsh-tencent-ima/main/plugin-index.json).
+3. Search for **Tencent ima** or `dsh-tencent-ima`, confirm the source is `Lubin-Github/dsh-tencent-ima`, and install.
+
+The index pins each version to a Git commit. If your DSH version does not support custom indexes, use npm, the GitHub Release asset, or the local checkout below.
+
 ### From a local checkout
 
 ```sh
@@ -90,11 +116,15 @@ plugin_manager install_bundle target: "C:/path/to/dsh-tencent-ima"
 
 Requirements: a DSH version with Web client plugin support (this plugin uses Host/Client capabilities including `plugins.bundle.config` and `connection.fetch`). The local full-text index relies on Node's built-in `node:sqlite` (verified on Node 22.23 / 24.21); if it is unavailable in the current DSH/Node combination, `indexStatus.available` is `false` and title search, import and reading still work.
 
-### Run as a Stillpoint managed plugin (Host side)
+### Hosting with Stillpoint (Host only)
 
-Run `npm run build:stillpoint` to produce `dist/ima-stillpoint.cjs` (about 92 KB, under Stillpoint's 128 KiB import limit). Import that file under Stillpoint's **Managed plugins** settings: Stillpoint encrypts the source, starts it in memory while unlocked, and unmounts it when locked. The build contains the 11 Host agent tools, local index/sync and the `/api/dsh-ima` and `/api/dsh-ima/upload` routes; it does not include the Web UI `client.js`.
+Since [Stillpoint](https://github.com/Lubin-Github/stillpoint) 1.0.14, an ordinary DSH plugin can be imported from a local Host directory. No author-specific build script is needed and the old `dist/ima-stillpoint.cjs` artifact is no longer used. To host this plugin in Stillpoint:
 
-Managed mode has no ordinary profile entry, so sync and embedding settings cannot be edited from the UI, and `config` from `cordis.patch.yml` is not passed in (defaults apply and embedding stays disabled). Configure ima credentials in the normal plugin UI first (they are stored in DSH credential storage and remain readable by the managed host), or use `~/.config/ima/client_id` and `api_key`. After verifying that the managed copy starts, disable the ordinary `dsh-tencent-ima` entry on the **Plugins** page to avoid duplicate tool registration. Requires Stillpoint 1.0.14 or newer, which forwards the exported `inject` declaration to Cordis.
+1. In Stillpoint settings choose **Host local plugin directory** and enter the absolute path of this repository. Keep `package.json` and the existing JavaScript files. This plugin has no runtime dependencies and no build step, so no `npm install` or bundling is required.
+2. This plugin declares `dsh.client`, so you must tick **Import Host part only**. Only Host tools and routes are provided; the DSH Web UI (sidebar, ima page, reader and plugin configuration page) is **not** available. Use a normal installation when you need the full UI.
+3. If the normal `dsh-tencent-ima` installation is still enabled, disable it on DSH's **Plugins** page first to avoid duplicate tool or route conflicts.
+4. Use Stillpoint's **Configure** action to replace the complete JSON configuration for the managed entry (for example `indexDir`, sync and vector settings). The plugin's own `saveSettings` uses DSH's configuration editor and cannot write into Stillpoint's encrypted vault (saving from the UI will fail); save through Stillpoint instead.
+5. See Stillpoint's README for its full limitations (including credentials, indexes and the original directory). Keep credentials in DSH's credential store and never commit keys to the repository or Git history.
 
 ## Configuration and credentials
 
@@ -227,7 +257,7 @@ Live index state (last attempt/success times, mode, errors, next sync time, inde
 ## Limitations
 
 - **No remote vector database**: v0.3 stores vectors only in the local SQLite database; remote vector databases such as Qdrant are deferred to the next phase.
-- **Text only**: only note and Markdown bodies are indexed; images, PDFs, docx, other and similar non-text items are recorded as `skipped`, with no PDF/docx parsing, OCR or image understanding (`kol`, UI style and similar content that only exists in images or was never uploaded cannot be retrieved).
+- **Text only**: only note and Markdown bodies are indexed; images, PDFs, docx, other and similar non-text items are recorded as `skipped`, with no PDF/docx parsing, OCR or image understanding (`kol`, UI style and similar content that only exists in images or was never uploaded cannot be retrieved). The reader can preview images, PDFs and TXT, but that does not make them searchable.
 - **Heartbeat sync only runs while DSH is open**: nothing runs while DSH is closed; a catch-up sync runs shortly after the next start if a sync is overdue.
 - **Deep sync cost**: deep sync re-reads every body, about 1–2 upstream calls per document; large libraries take longer, and ima rate limits (`200001`) end the current round early with `lastError`, retried on the next heartbeat.
 - **Quick sync cannot detect body edits**: the ima list API has no `updated_at`; body edits are only detected by deep sync (automatic, default every 24 hours, or manual).
@@ -237,9 +267,9 @@ Live index state (last attempt/success times, mode, errors, next sync time, inde
 - **Title search remains limited**: `ima_search_knowledge` / `ima_search_knowledge_base` match titles/names only (ima server behavior), not note bodies; high-frequency calls are easily rate-limited.
 - Only capabilities exposed by ima OpenAPI: search, browse, read, import links. No delete, rename, move or knowledge-base creation.
 - `ima_import_urls` and `ima_upload_file` write to the destination knowledge base. Run `npm run test:offline` to test uploads, indexing and sync with simulated data.
-- Note bodies use `target_content_format: 0` (plain text); Markdown is shown as source.
-- Signed URLs returned by ima (images, Markdown) expire; reopen the item to refresh.
-- Tool output is not cached; long notes/files consume context (`ima_get_media_info` truncates the inlined `note_content` at 8,000 characters and points to `ima_get_note_content`, which returns the full text; the Web reader caps at 200,000 characters).
+- Note bodies use `target_content_format: 0` (plain text); Markdown is rendered as rich text in the Web reader, raw HTML is shown as text, PDF is displayed with an iframe, and TXT is shown as plain text.
+- Signed URLs returned by ima for images, Markdown, PDF and TXT expire; reopen the item to refresh.
+- Tool output is not cached; long notes/files consume context (`ima_get_media_info` truncates the inlined `note_content` at 8,000 characters and points to `ima_get_note_content`, which returns the full text; the Web reader caps note, Markdown and TXT at 200,000 characters).
 
 ## Development
 
@@ -275,20 +305,42 @@ Layout:
 - `docs/VECTOR-SEARCH.md`: vector retrieval necessity and feasibility assessment (with v0.3 implementation status and measurements)
 - `README.md` / `README.en.md` / `LICENSE`
 
-### Publishing to npm
+### Publishing and distribution
 
-Source is hosted on [GitHub](https://github.com/Lubin-Github/dsh-tencent-ima). To publish to npm (maintainers):
+Source is hosted on [GitHub](https://github.com/Lubin-Github/dsh-tencent-ima). To publish a new version, maintainers:
 
-```sh
-npm pack --dry-run   # confirm the package excludes .ref/ and any credentials
-npm publish --access public
-```
+1. Bump `package.json`, update `README.md` / `README.en.md`, and add `docs/releases/<version>.md`.
+2. Run the offline tests and inspect the package:
 
-Before publishing, confirm the `dsh-tencent-ima` name is still available and bump the version. Never commit `~/.dsh/.credentials.yaml`, `.env` or a `cordis.patch.yml` containing secrets.
+   ```sh
+   npm run test:offline
+   npm pack --dry-run   # confirm .ref/, credentials and unrelated files are excluded
+   ```
+
+3. Publish to npm (requires a valid npm login with publish permission):
+
+   ```sh
+   npm publish --access public
+   ```
+
+4. Build the release asset, create a GitHub Release, upload `dsh-tencent-ima-<version>.tgz`, and record its SHA-256:
+
+   ```sh
+   npm pack
+   gh release create v<version> dsh-tencent-ima-<version>.tgz --target <release-commit>
+   ```
+
+5. Append the version to `plugin-index.json`, pinning `source.commit` to the tested code commit and updating `publishTimestamp`, then push. Never silently rewrite an already published index entry.
+
+Before publishing, confirm the `dsh-tencent-ima` name is available. Never commit `~/.dsh/.credentials.yaml`, `.env` or a `cordis.patch.yml` containing secrets. If npm publishing is temporarily unavailable, the GitHub Release and custom plugin index remain valid installation channels, but the release notes must clearly state that npm is not yet published.
 
 ## Contributing
 
 Issues and PRs are welcome: bug fixes, additional ima API capabilities, UI and docs improvements. Run the syntax checks and integration tests above, and make sure no real credentials or private knowledge-base content are included (redact knowledge-base IDs, note text and screenshots in tests).
+
+## Community listing statement
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
 
 ## License
 

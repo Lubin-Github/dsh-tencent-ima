@@ -8,7 +8,9 @@ tokens, locale, and host fetch (`client.js`, `index.js`).
 
 `window.__ModuleLoader__.load({ id: 'dsh-tencent-ima', factory(require) { ... return { inject: ['slots', 'locale'], apply(ctx) { ... } } } })`
 
-- `require('react')` only; no other imports; no CSS imports; no DOM APIs; no iframe.
+- `require('react')` only; no other package imports and no CSS imports. Standard browser APIs
+  (window/document listeners, Clipboard API, and an iframe for PDF preview) are used by the
+  reader and preview components.
 - Register locale dictionaries under namespace `dshIma`: `en`, `zh-CN`, `zh` via
   `ctx.locale.register('dshIma', locale, dict)`, and bind `const t = ctx.locale.bind('dshIma')`.
   Use a `useSyncExternalStore` subscription to `ctx.locale` so labels react to locale changes.
@@ -25,7 +27,8 @@ tokens, locale, and host fetch (`client.js`, `index.js`).
   `--dsw-alias-bg-layer-2`, `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`,
   `--dsw-alias-border-l1`, `--dsw-alias-border-l2`, `--dsw-alias-brand-primary`,
   `--dsw-alias-state-error-primary`, `--dsw-alias-state-success-primary`.
-- No external images/fonts; draw icons with inline SVG.
+- No bundled external images/fonts; draw icons with inline SVG. Markdown images may load
+  `http(s)` URLs with `referrerPolicy: 'no-referrer'`.
 
 ## Main page (`ImaPage`)
 
@@ -118,19 +121,35 @@ Content column (right, flexible):
   (`listKnowledge` with `folderId` for non-root crumbs, none for the root); the last crumb is
   the current location. When in search mode show a "返回目录" control.
 - Item list: rows with type icon + title + type label; folders (type 99) open the folder
-  (load `listKnowledge({ knowledgeBaseId, folderId: item.id })`); notes (11) / markdown (7)
-  open the reader; images (9) may open the reader in image mode; unknown types show a
-  non-blocking "暂不支持预览" notice. Empty folder state; loading; error with retry;
-  "加载更多" appends using `nextCursor` while `isEnd === false`.
+  (load `listKnowledge({ knowledgeBaseId, folderId: item.id })`); notes (11), markdown (7),
+  images (9), PDF (1), and TXT (13) open the reader in the matching mode; Word (3) and unknown
+  types show a non-blocking "暂不支持预览" notice. Empty folder state; loading; error with
+  retry; "加载更多" appends using `nextCursor` while `isEnd === false`.
 - Search results replace the item list: title + snippet (plain text, pre-wrap), same open
   behavior; clicking a result calls `readMedia` directly (it may live in a folder).
 - Reader (in-place view inside the content column, not a modal): "返回" button (back to the
-  previous list/search state), title, meta line (type label, character count), content in a
-  scrollable readable pane (`white-space: pre-wrap`, line-height ~1.7, max-height ~60vh, own
-  scroll container; monospace for markdown is acceptable). Copy button ("复制") using
-  `navigator.clipboard.writeText` with "已复制" feedback and non-blocking failure. If
-  `truncated`, show "内容过长，已截断显示" notice. Image: render `<img>` with max-width 100%
-  inside the reader. Unsupported: explanatory message. Loading/error with retry.
+  previous list/search state), title, meta line (type label and character count for text-like
+  kinds), and a scrollable content pane:
+  - **Markdown** (`kind === 'markdown'`): render rich text in a scrollable pane (headings,
+    emphasis, strikethrough, nested lists, tables, blockquotes, fenced/inline code, safe
+    `http(s)`/`mailto` links and bare URLs, and `http(s)` images). Raw HTML is displayed as
+    text, never injected. Unsafe URL schemes are rejected rather than rendered as links.
+    External links open with `target="_blank"` and `rel="noopener noreferrer"`. Clicking an
+    image opens the large image preview.
+  - **Image** (`kind === 'image'`): render `<img>` with `referrerPolicy="no-referrer"` and
+    max-width 100%; clicking opens the large image preview. Missing URL shows an
+    image-unavailable message.
+  - **PDF** (`kind === 'pdf'`): embed `<iframe title={title}>` in a fixed-height pane and
+    provide an **Open in new tab** link; missing URL shows a file-unavailable message.
+  - **Note / TXT** (`kind === 'note'` or `kind === 'text'`): plain text in a scrollable
+    readable pane (`white-space: pre-wrap`, line-height ~1.7, max-height ~60vh, own scroll
+    container).
+  - **Unsupported**: explanatory message naming the unsupported media type where known.
+- Text-like content (`note`, `markdown`, `text`) provides a Copy button ("复制") using
+  `navigator.clipboard.writeText` with "已复制" feedback and non-blocking failure. It shows
+  "内容过长，已截断显示" when `truncated` is true. Images and PDFs have no Copy button.
+- Loading and error states show a status/error with retry. The image preview renders a
+  dismissible overlay above the reader and closes without changing the reader's state.
 - Import dialog (modal overlay, Escape closes, focusable controls, `role="dialog"`
   `aria-modal="true"`): target knowledge-base select loaded from `addableKnowledgeBases`
   (default to the currently selected KB when present in the list), textarea for URLs

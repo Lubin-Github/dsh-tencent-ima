@@ -1,6 +1,6 @@
 # dsh-tencent-ima
 
-把腾讯 ima 知识库接入 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）的开源插件：提供 11 个 Agent 工具与内置 Web 界面，让你在 DSH 里直接浏览、搜索、阅读和导入 ima 内容；v0.3 起还内置**本地全文索引与心跳同步**，以及**可选的 OpenAI 兼容向量检索**（向量保存在本机，默认关闭）。远程向量数据库不在 v0.3 范围内，延后到下一阶段。
+把腾讯 ima 知识库接入 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）的开源插件：提供 11 个 Agent 工具与内置 Web 界面，让你在 DSH 里直接浏览、搜索、**富预览**和导入 ima 内容；阅读器支持 Markdown 富文本、图片大图预览、PDF 内嵌查看与 TXT 文本预览。v0.3 起还内置**本地全文索引与心跳同步**，以及**可选的 OpenAI 兼容向量检索**（向量保存在本机，默认关闭）。远程向量数据库不在 v0.3 范围内，延后到下一阶段。
 
 本插件移植了 QClaw / WorkBuddy 连接器 `ima-mcp` 背后的 ima OpenAPI 能力（知识库 `openapi/wiki/v1`、笔记 `openapi/note/v1`），不需要 WorkBuddy 或 OAuth 连接器；凭据使用 ima 开放平台签发的 Client ID 与 API Key。
 
@@ -8,6 +8,7 @@
 - 版本：0.3.0
 - 仓库：[Lubin-Github/dsh-tencent-ima](https://github.com/Lubin-Github/dsh-tencent-ima)
 - 无运行时依赖、无构建步骤；Host 代码为普通 ESM，Web 客户端为单文件 `client.js`；本地索引使用 Node 内置的 `node:sqlite`（不新增 npm 依赖）
+- 富预览阅读器：Markdown 渲染标题、列表、表格、引用、代码块、安全链接与图片；图片支持点击放大；PDF 内嵌显示并可另开标签页；TXT 与笔记按纯文本显示
 - v0.3 新增：本地全文检索（CJK bigram FTS5 / BM25，零密钥、零外发）、心跳同步（快速 / 深度 / 重建）、可选外部 embedding（向量存本地，默认关闭）、Web 界面「标题 / 全文 / 语义」搜索模式与索引状态栏
 - English README：[README.en.md](README.en.md)
 
@@ -33,7 +34,7 @@ v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 11 个工具：
 | `ima_search_content`（v0.3 新增） | 在本地索引中检索笔记与 Markdown **正文**（标题按 3× 权重计入 BM25）。参数：`query`（必填，≤200 字符）、`knowledge_base_id`（可选，限定单个知识库）、`limit`（1-50，默认 10）、`mode`（`auto` / `local` / `hybrid`，默认 `auto`：有可用向量时混合检索，否则本地全文）。不调用 ima；`local` 模式不产生外部请求。返回每个文档的最佳片段（snippet）、命中方式与索引状态；索引为空时提示先同步 |
 | `ima_sync_index` | `knowledge_base_ids` 可指定本次同步的知识库 ID 数组，省略时沿用保存的范围。`mode` 支持 `quick`（默认）和 `deep`，`rebuild: true` 会重建所选库。返回的 `result` 表示本次同步结果，`index` 汇总本地索引。 |
 
-列表和检索结果里的 `media_type`：`7` 为文件/Markdown、`9` 为图片、`11` 为笔记、`99` 为文件夹。分页时仅当结果 `is_end` 为 `false` 才继续翻页；`is_end` 为 `true` 表示已到末页（此时 `next_cursor` 可能仍有值，忽略即可）。
+列表和检索结果里的 `media_type`：`1` 为 PDF、`3` 为 Word 文档、`7` 为文件/Markdown、`9` 为图片、`11` 为笔记、`13` 为 TXT 文本、`99` 为文件夹。阅读器可预览 PDF、Markdown、图片、笔记与 TXT；Word 及其他类型会给出“暂不支持预览”的说明。分页时仅当结果 `is_end` 为 `false` 才继续翻页；`is_end` 为 `true` 表示已到末页（此时 `next_cursor` 可能仍有值，忽略即可）。
 
 ### Web 界面
 
@@ -47,7 +48,14 @@ v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 11 个工具：
     - **语义**：本地 BM25 + 本地向量混合检索（RRF，k=60）；向量模型不可用或当前向量缺失时自动回退为本地全文，并在结果上方给出回退提示。
   - **本地索引状态栏与同步按钮**：显示已索引篇数、跳过项、片段数、上次同步与下次同步时间；提供「立即同步」（快速）、「深度同步」（重新读取全部正文以发现编辑，说明文字始终可见）和「重建索引」（二次确认后清空并深度同步）。索引栏在未选择知识库时也会显示；同步中轮询进度并禁用按钮；完成后按结果提示成功、部分失败（有文档失败，警告样式）或错误，并自动刷新当前列表/搜索。全文 / 语义搜索每页最多返回 30 条结果（界面有说明）。
   - 索引为空时，「全文 / 语义」模式给出空状态与同步引导；本地索引不可用时给出警告，标题搜索、导入与阅读仍可使用。
-  - 阅读视图、导入链接、状态胶囊与配置对话框保持原有能力；导入成功后 Host 会排队一次快速同步（若当前已有同步在运行，则在其结束后接着执行），新导入的链接无需等待下一次心跳。
+  - **富预览阅读器**：在内容列内直接打开条目，保留“返回”上一次列表或搜索结果的能力。
+    - Markdown（`7`）：渲染标题、强调、删除线、列表、表格、引用、围栏代码块/行内代码、http(s) 与 mailto 安全链接，以及 http(s) 图片；原始 HTML 仅作为文本显示，不会执行或注入页面。图片点击后打开大图预览。
+    - 图片（`9`）：直接显示，点击打开大图预览；从 ima 返回的签名 URL 加载，不发送来源页地址。
+    - PDF（`1`）：在阅读器内以 iframe 预览，并提供“在新标签页打开”链接。
+    - TXT（`13`）与笔记（`11`）：按纯文本显示，保留换行；笔记正文仍通过 `target_content_format: 0` 读取。
+    - Word（`3`）等不支持的类型：显示说明，不会尝试解析或执行。
+    - 文本类内容保留复制按钮、加载失败重试，以及超过 200,000 字符时的截断提示。
+  - 导入链接、状态胶囊与配置对话框保持原有能力；导入成功后 Host 会排队一次快速同步（若当前已有同步在运行，则在其结束后接着执行），新导入的链接无需等待下一次心跳。
 - **Plugins 详情页配置区**：在 DSH 的 **Plugins** 页面打开 `dsh-tencent-ima` 详情页即可看到配置面板，分为「ima 凭据」「本地索引与同步」「向量检索（可选）」三块：查看凭据来源、保存/清除凭据、测试连接；开关自动同步、设置同步间隔与深度同步间隔、查看索引状态与索引目录；配置 embedding 的 Base URL / 模型 / 维度 / 批量大小 / 超时，单独保存或清除 embedding 密钥，并测试向量模型。
 - 保存设置会通过 DSH 的配置编辑器写入 profile 的插件配置（可能触发插件重载，界面随后会等待并重新读取状态）；ima 凭据与 embedding 密钥则单独保存在 DSH 凭据存储中，不写入配置文件。
 - 界面中英文跟随 DSH 语言；所有密钥只在 Host 侧使用，不会回传到浏览器；embedding 密钥只在调用配置的向量模型服务时作为 `Authorization: Bearer` 发送。
@@ -80,6 +88,24 @@ plugin_manager install_bundle target: "dsh-tencent-ima"
 
 安装后在 **Plugins** 页面启用插件。更新版本时可再次安装（`dsh-tencent-ima@<version>`）；替换或升级后需重启 DSH 或重新打开会话使新代码生效。
 
+### 从 GitHub Release 安装（固定版本）
+
+[v0.3.0 发布包](https://github.com/Lubin-Github/dsh-tencent-ima/releases/download/v0.3.0/dsh-tencent-ima-0.3.0.tgz) 固定在对应版本，可绕过 npm 发布冷却或同步延迟：
+
+```sh
+dsh plugin --profile web add https://github.com/Lubin-Github/dsh-tencent-ima/releases/download/v0.3.0/dsh-tencent-ima-0.3.0.tgz
+```
+
+Desktop 使用时将 `--profile web` 改为 `--profile desktop`。安装后刷新 DSH 界面，在 **Plugins** 页面启用或确认 `dsh-tencent-ima` 已启用。
+
+### 通过 DSH「发现」安装（自定义插件索引）
+
+1. 打开 **插件 → 实验性插件**，启用 **自定义插件索引**。
+2. 在 **发现 → 添加索引源** 中粘贴 [`plugin-index.json`](https://raw.githubusercontent.com/Lubin-Github/dsh-tencent-ima/main/plugin-index.json)。
+3. 搜索 **Tencent ima** 或 `dsh-tencent-ima`，确认来源是 `Lubin-Github/dsh-tencent-ima` 后安装。
+
+索引将每个版本固定到对应的 Git 提交。若当前 DSH 版本不支持自定义索引，请使用 npm、GitHub Release 或下方源码方式。
+
 ### 从源码本地安装
 
 ```sh
@@ -96,11 +122,15 @@ plugin_manager install_bundle target: "C:/path/to/dsh-tencent-ima"
 
 要求：支持 Web 客户端插件的 DSH 版本（本插件使用 `plugins.bundle.config`、`connection.fetch` 等 Host/Client 插件能力）。本地全文索引依赖 Node 内置的 `node:sqlite`（Node 22.23 / 24.21 实测可用）；若当前 DSH/Node 组合不可用，`indexStatus.available` 会为 `false`，标题搜索、导入与阅读仍然可用。
 
-### 作为 Stillpoint 托管插件运行（Host 侧）
+### 作为 Stillpoint 托管插件运行（仅 Host）
 
-执行 `npm run build:stillpoint` 生成 `dist/ima-stillpoint.cjs`（约 92 KB，低于 Stillpoint 的 128 KiB 导入上限）。在 Stillpoint 设置页的「托管插件」中导入该文件：Stillpoint 会加密保存源码，在解锁后于内存中启动，并在锁定时卸载。该入口包含 11 个 Host 侧 Agent 工具、本地索引/同步以及 `/api/dsh-ima` 与 `/api/dsh-ima/upload` 路由，不包含 Web 界面 `client.js`。
+[Stillpoint](https://github.com/Lubin-Github/stillpoint) 1.0.14 起支持从 Host 本机目录导入普通 DSH 插件，不再需要作者提供专用构建脚本，也不再生成旧版的 `dist/ima-stillpoint.cjs`。在 Stillpoint 中使用本插件：
 
-托管模式没有普通 profile 插件条目，因此无法通过界面配置同步/向量设置，`cordis.patch.yml` 里的 `config` 也不会传入（使用默认值，向量检索无法启用）。请先在普通插件的界面里保存 ima 凭据（保存在 DSH 凭据存储中，托管后仍可读取），或使用 `~/.config/ima/client_id` 与 `api_key`。验证托管副本可启动后，再在 **Plugins** 页面停用普通 `dsh-tencent-ima` 条目，避免同名工具重复注册。需要 Stillpoint 1.0.14 或更新版本（会把导出的 `inject` 声明传给 Cordis）。
+1. 在 Stillpoint 设置中选择 **Host 本机插件目录**，填写本仓库的绝对路径（目录需保留 `package.json` 和现成 JavaScript 文件；本插件无运行时依赖、无构建步骤，无需运行 `npm install` 或打包）。
+2. 本插件声明了 `dsh.client`，必须勾选 **仅导入 Host 部分**。此时只提供 Host 工具与路由，**不提供** DSH Web 界面（侧栏、ima 页面、阅读器和插件配置页）；需要完整界面时请使用普通安装方式。
+3. 若普通安装的 `dsh-tencent-ima` 仍处于启用状态，可能产生同名工具或路由冲突；请先在 DSH 的 **Plugins** 页面停用普通条目。
+4. 托管条目使用 Stillpoint 的 **配置** 入口完整替换 JSON 配置（例如 `indexDir`、同步与向量设置）。插件自带的 `saveSettings` 依赖 DSH 配置编辑器，不能写回 Stillpoint 的加密库（界面保存会失败）；请以 Stillpoint 的配置保存为准。
+5. 详细限制（包括凭据、索引与原始目录的关系）以 Stillpoint 的 README 为准；凭据仍建议保存在 DSH 凭据存储中，不要把密钥写进仓库或提交记录。
 
 ## 配置与凭据
 
@@ -233,7 +263,7 @@ v0.3 起有三种搜索方式，界面与 Agent 工具分别对应：
 ## 限制
 
 - **无远程向量数据库**：v0.3 只把向量保存在本机 SQLite；Qdrant 等远程向量数据库延后到下一阶段。
-- **仅索引文本**：只索引笔记与 Markdown 正文；图片、PDF、docx、other 等非文本条目记为 `skipped`，不做 PDF/docx 解析、OCR 或图片理解（`kol`、UI 风格等仅存在于图片或未入库的信息无法被检索）。
+- **仅索引文本**：只索引笔记与 Markdown 正文；图片、PDF、docx、other 等非文本条目记为 `skipped`，不做 PDF/docx 解析、OCR 或图片理解（`kol`、UI 风格等仅存在于图片或未入库的信息无法被检索）。阅读器可以预览图片、PDF 与 TXT，但这不代表它们会被全文索引。
 - **心跳同步只在 DSH 打开时运行**：DSH 关闭期间不同步；下次启动时若已过期会补一次。
 - **深度同步成本**：深度同步需要重新读取全部正文，每篇约 1–2 次上游调用；文档很多时耗时较长，遇 ima 限流（`200001`）会提前结束并记录 `lastError`，等下一轮心跳重试。
 - **快速同步发现不了正文修改**：ima 列表接口没有 `updated_at`，正文编辑只能靠深度同步（自动默认 24 小时或手动）发现。
@@ -243,9 +273,9 @@ v0.3 起有三种搜索方式，界面与 Agent 工具分别对应：
 - **标题搜索仍受限**：`ima_search_knowledge` / `ima_search_knowledge_base` 只匹配标题与名称（ima 服务端限制），不检索笔记正文；高频调用易被限流。
 - 仅支持 ima OpenAPI 当前提供的能力：搜索、浏览、读取、导入链接；不能删除、重命名、移动或新建知识库。
 - `ima_import_urls` 和 `ima_upload_file` 会向知识库写入内容。`npm run test:offline` 使用模拟数据验证上传、索引和同步。
-- 笔记正文格式使用 `target_content_format: 0`（纯文本）；Markdown 按源码展示。
-- 图片等由 ima 返回的签名链接有有效期，过期后重新打开条目即可。
-- 工具结果不缓存；长笔记/长文件会占用对话上下文（`ima_get_media_info` 内联的 `note_content` 超过 8000 字符会截断并提示改用 `ima_get_note_content`；后者返回完整正文；Web 阅读器最多 200,000 字符）。
+- 笔记正文格式使用 `target_content_format: 0`（纯文本）；Markdown 在 Web 阅读器中按富文本渲染，原始 HTML 仅按文本显示；PDF 通过 iframe 显示，TXT 按纯文本显示。
+- 图片、Markdown、PDF 与 TXT 由 ima 返回的签名链接有有效期，过期后重新打开条目即可刷新。
+- 工具结果不缓存；长笔记/长文件会占用对话上下文（`ima_get_media_info` 内联的 `note_content` 超过 8000 字符会截断并提示改用 `ima_get_note_content`；后者返回完整正文；Web 阅读器中的笔记、Markdown 与 TXT 最多显示 200,000 字符）。
 
 ## 开发
 
@@ -281,20 +311,42 @@ npm test
 - `docs/VECTOR-SEARCH.md`：向量检索必要性与可行性评估（含 v0.3 实施状态与实测数据）
 - `README.md` / `README.en.md` / `LICENSE`
 
-### 发布到 npm
+### 发布与分发
 
-源码托管在 [GitHub](https://github.com/Lubin-Github/dsh-tencent-ima)。发布到 npm（维护者）：
+源码托管在 [GitHub](https://github.com/Lubin-Github/dsh-tencent-ima)。维护者发布新版本时：
 
-```sh
-npm pack --dry-run   # 检查打包内容，确认不含 .ref/ 与任何凭据
-npm publish --access public
-```
+1. 更新 `package.json` 版本号、`README.md` / `README.en.md` 和对应版本说明 `docs/releases/<version>.md`。
+2. 运行离线测试并检查包内容：
 
-发布前确认 `dsh-tencent-ima` 包名仍可用、`package.json` 的版本号已更新；不要把 `~/.dsh/.credentials.yaml`、`.env` 或填过密钥的 `cordis.patch.yml` 提交进仓库。
+   ```sh
+   npm run test:offline
+   npm pack --dry-run   # 确认不含 .ref/、凭据或无关文件
+   ```
+
+3. 发布 npm 包（需要有效的 npm 登录与发布权限）：
+
+   ```sh
+   npm publish --access public
+   ```
+
+4. 生成发布包并创建 GitHub Release，上传 `dsh-tencent-ima-<version>.tgz` 并记录 SHA-256：
+
+   ```sh
+   npm pack
+   gh release create v<version> dsh-tencent-ima-<version>.tgz --target <release-commit>
+   ```
+
+5. 在 `plugin-index.json` 中追加该版本，将 `source.commit` 固定到经过测试的代码提交，更新 `publishTimestamp` 后推送。已经发布的索引版本不可静默改写。
+
+发布前确认 `dsh-tencent-ima` 包名可用；不要把 `~/.dsh/.credentials.yaml`、`.env` 或填过密钥的 `cordis.patch.yml` 提交进仓库。若 npm 发布暂时不可用，GitHub Release 与自定义插件索引仍可作为安装渠道，但应在版本说明中明确标注 npm 尚未发布。
 
 ## 参与贡献
 
 欢迎 issue 与 PR：修复问题、补充 ima API 能力、改进界面与文档。提交前请运行上面的语法检查与集成测试，并确保不包含任何真实凭据或私有知识库内容（测试中的知识库 ID、笔记内容与截图请脱敏）。
+
+## 社区收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
 ## 许可证
 
