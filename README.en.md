@@ -72,9 +72,15 @@ Once enabled, the DSH Web GUI gets:
 
 ## Installation
 
-### From npm (after publication)
+### From npm
 
-Ask DSH to install the bundle with `plugin_manager`, or use the Plugins page:
+Install with the DSH CLI:
+
+```sh
+dsh plugin --profile web add dsh-tencent-ima
+```
+
+For Desktop, use `--profile desktop` instead. You can also ask DSH to install the npm package with `plugin_manager`, or use the Plugins page:
 
 ```text
 plugin_manager install_bundle target: "dsh-tencent-ima"

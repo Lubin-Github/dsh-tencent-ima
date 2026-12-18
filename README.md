@@ -78,9 +78,15 @@ v0.3 新增 `ima_search_content` 与 `ima_sync_index`，共 11 个工具：
 
 ## 安装
 
-### 从 npm 安装（发布后）
+### 从 npm 安装
 
-在 DSH 里让 Agent 使用 `plugin_manager` 安装（或通过 Plugins 页面安装），目标是 npm 包名：
+直接使用 DSH CLI 安装：
+
+```sh
+dsh plugin --profile web add dsh-tencent-ima
+```
+
+Desktop 使用时将 `--profile web` 改为 `--profile desktop`。也可以在 DSH 里让 Agent 使用 `plugin_manager` 安装，或通过 Plugins 页面安装，目标是 npm 包名：
 
 ```text
 plugin_manager install_bundle target: "dsh-tencent-ima"
