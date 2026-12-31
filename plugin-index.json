@@ -6,8 +6,8 @@
       "name": "dsh-tencent-ima",
       "title": "Tencent ima",
       "description": {
-        "en": "Tencent ima knowledge base, notes, file upload and URL import for DeepSeek Harness, with 11 agent tools, local full-text/optional vector search, and rich Markdown, image, PDF and TXT previews.",
-        "zh": "面向 DeepSeek Harness 的腾讯 ima 知识库、笔记、文件上传与链接导入插件：提供 11 个 Agent 工具、本地全文/可选向量检索，以及 Markdown、图片、PDF 与 TXT 富预览。"
+        "en": "Tencent ima knowledge base, notes, file upload and URL import for DeepSeek Harness, with 11 agent tools, manual search-and-add knowledge bases and articles, select-all articles within a knowledge base, per-article sync/vector status, local full-text/optional vector search, and rich Markdown, image, PDF and TXT previews.",
+        "zh": "面向 DeepSeek Harness 的腾讯 ima 知识库、笔记、文件上传与链接导入插件：提供 11 个 Agent 工具、手动搜索并添加知识库与文章、全选指定知识库全部文章、逐篇文章同步/向量状态、本地全文/可选向量检索，以及 Markdown、图片、PDF 与 TXT 富预览。"
       },
       "icon": "./icon.svg",
       "author": "Lubin-Github",
@@ -15,6 +15,18 @@
         "url": "https://github.com/Lubin-Github/dsh-tencent-ima"
       },
       "versions": [
+        {
+          "version": "0.4.0",
+          "publishTimestamp": 1798703875,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Lubin-Github/dsh-tencent-ima.git",
+            "commit": "59598417f75fb309ae8a18e18612b61424768f20"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.1 || ^0.4.0-rc.1"
+          }
+        },
         {
           "version": "0.3.0",
           "publishTimestamp": 1797558716,
