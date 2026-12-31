@@ -312,6 +312,48 @@ function indexerConfig(dirName, extra = {}) {
   return { indexDir: path.join(tmpRoot, dirName), syncEnabled: false, ...extra };
 }
 
+function trackedDocsFor(kbIds = [KB1, KB2]) {
+  const docs = [];
+  for (const kbId of kbIds) {
+    const folders = new Map();
+    for (const items of Object.values(state.items[kbId] || {})) {
+      for (const item of items) {
+        if (Number(item.media_type) === 99 || String(item.media_id).startsWith('folder_')) {
+          folders.set(String(item.media_id), item.title || '');
+        }
+      }
+    }
+    for (const [folderId, items] of Object.entries(state.items[kbId] || {})) {
+      for (const item of items) {
+        if (Number(item.media_type) === 99 || String(item.media_id).startsWith('folder_')) continue;
+        docs.push({
+          knowledgeBaseId: kbId,
+          mediaId: String(item.media_id),
+          title: item.title || '',
+          mediaType: item.media_type,
+          parentFolderId: item.parent_folder_id ?? null,
+          folderPath: folderId ? folders.get(folderId) || '' : '',
+        });
+      }
+    }
+  }
+  return docs;
+}
+
+async function trackState(indexerInstance, kbIds = [KB1, KB2]) {
+  for (const kbId of kbIds) {
+    const kb = state.kbs.find((entry) => entry.knowledge_base_id === kbId);
+    if (!kb) continue;
+    await indexerInstance.trackKnowledgeBase({
+      id: kb.knowledge_base_id,
+      name: kb.kb_name,
+      description: '',
+      contentCount: 0,
+    });
+  }
+  for (const doc of trackedDocsFor(kbIds)) await indexerInstance.trackKnowledgeDocument(doc);
+}
+
 async function run() {
   // ------------------------------------------------------------------ pure helpers
   await check('CJK bigram tokenizer and FTS query builder', async () => {
@@ -341,10 +383,10 @@ async function run() {
   });
 
   // ------------------------------------------------------------------ local indexer (no embedding)
-  await check('saved scope and one-off rebuild isolate directories, search results and heartbeat', async () => {
+  await check('tracked documents define sync scope and one-off rebuilds keep other libraries intact', async () => {
     state = makeState();
     const visited = new Set();
-    const scoped = createIndexer(makeCtx({ store: makeStore() }), indexerConfig('scoped', { syncKnowledgeBaseIds: [KB2] }), {
+    const scoped = createIndexer(makeCtx({ store: makeStore() }), indexerConfig('scoped'), {
       api: (...args) => {
         if (args[1] === 'get_knowledge_list') visited.add(args[2].knowledge_base_id);
         return fakeUpstream(...args);
@@ -352,16 +394,21 @@ async function run() {
       readMedia: fakeReadMedia,
     });
     try {
+      await trackState(scoped, [KB2]);
       await scoped.syncIndex();
       assertEqual([...visited].join(), KB2);
-      const saved = await scoped.indexStatus();
-      assertEqual(saved.settings.syncKnowledgeBaseIds.join(), KB2);
+      let saved = await scoped.indexStatus();
+      assertEqual(saved.index.docs.indexed, 1);
+      assertEqual(saved.index.tracked.total, 1);
+      assertEqual((await scoped.searchContent({ query: '部署', mode: 'local' })).total, 0);
+      assert(typeof saved.index.lastSyncAt === 'number', 'a manual sync records its completion time');
+      await trackState(scoped, [KB1]);
       visited.clear();
       await scoped.syncIndex({ rebuild: true, knowledge_base_ids: [KB1, KB1] });
       assertEqual([...visited].join(), KB1);
       const after = await scoped.indexStatus();
       assertEqual(after.index.docs.indexed, 4);
-      assertEqual(after.index.lastSyncAt, saved.index.lastSyncAt);
+      assert(after.index.lastSyncAt >= saved.index.lastSyncAt, 'manual rebuild advances lastSyncAt');
       assertEqual((await scoped.searchContent({ query: '回滚', knowledgeBaseId: KB2, mode: 'local' })).total, 1);
       let rejected = false;
       try {
@@ -381,6 +428,7 @@ async function run() {
     readMedia: fakeReadMedia,
   });
   const unitIndexDir = indexer.dir;
+  await trackState(indexer);
 
   await check('indexer quick sync indexes text docs and skips unsupported items', async () => {
     state = makeState();
@@ -503,19 +551,20 @@ async function run() {
   await check('failed documents are recorded, counted in hints, and retried later', async () => {
     state.items[KB1][''].push({ media_id: 'note_n3', title: '失败文档', media_type: 11, parent_folder_id: null });
     state.contents.note_n3 = '失败重试与降级说明。';
+    await indexer.trackKnowledgeDocument(trackedDocsFor([KB1]).find((doc) => doc.mediaId === 'note_n3'));
     state.failRead.add('note_n3');
     const first = await indexer.syncIndex({ mode: 'quick' });
     assertEqual(first.failed, 1);
     assertEqual(first.added, 0);
-    assertIncludes(first.lastError, '1 个文档失败');
+    assertIncludes(first.lastError, '同步完成，但有 1 篇已添加文章未完成本地同步：失败文档');
     let status = await indexer.indexStatus();
     assertEqual(status.index.docs.total, 8);
     assertEqual(status.index.docs.indexed, 4);
     assertEqual(status.index.docs.skipped, 3);
     assertEqual(status.index.docs.error, 1);
-    assertIncludes(status.index.lastError, '1 个文档失败');
+    assertIncludes(status.index.lastError, '同步完成，但有 1 篇已添加文章未完成本地同步：失败文档');
     const during = await indexer.searchContent({ query: '部署' });
-    assertIncludes(during.hint, '1 个文档上次同步失败');
+    assertIncludes(during.hint, '1 篇已添加文章上次同步失败');
 
     state.failRead.delete('note_n3');
     const second = await indexer.syncIndex({ mode: 'quick' });
@@ -534,25 +583,28 @@ async function run() {
   await check('removed items and knowledge bases disappear from the index', async () => {
     state.items[KB2][''] = [];
     const result = await indexer.syncIndex({ mode: 'quick' });
-    assertEqual(result.removed, 1);
+    assertEqual(result.removed, 0);
+    assertEqual(result.missing, 1);
     const status = await indexer.indexStatus();
-    assertEqual(status.index.docs.total, 7);
+    assertEqual(status.index.docs.total, 8);
     assertEqual(status.index.docs.indexed, 4);
     assertEqual(status.index.docs.skipped, 3);
+    assertEqual(status.index.tracked.missing, 1);
     const gone = await indexer.searchContent({ query: '数据库' });
     assertEqual(gone.total, 0);
   });
 
   await check('rebuild clears the index first and re-adds everything', async () => {
+    state.items[KB2][''] = [{ media_id: 'markdown_m2', title: 'release-checklist.md', media_type: 7, parent_folder_id: null }];
     const result = await indexer.syncIndex({ mode: 'quick', rebuild: true });
     assertEqual(result.mode, 'deep');
     assertEqual(result.rebuild, true);
-    assertEqual(result.added, 4);
+    assertEqual(result.added, 5);
     assertEqual(result.skipped, 3);
     assertEqual(result.failed, 0);
     const status = await indexer.indexStatus();
-    assertEqual(status.index.docs.total, 7);
-    assertEqual(status.index.docs.indexed, 4);
+    assertEqual(status.index.docs.total, 8);
+    assertEqual(status.index.docs.indexed, 5);
     assertEqual(status.index.docs.skipped, 3);
     const hit = await indexer.searchContent({ query: '全文检索' });
     assertEqual(hit.total, 1);
@@ -573,6 +625,7 @@ async function run() {
       { api: fakeUpstream, readMedia: fakeReadMedia },
     );
     try {
+      await trackState(embIndexer);
       const sync = await embIndexer.syncIndex({ mode: 'quick' });
       assertEqual(sync.embedded, 4, 'one chunk per text doc, each embedded');
       let status = await embIndexer.indexStatus();
@@ -638,6 +691,7 @@ async function run() {
   const ctx = makeCtx({ store, editor });
   service = createImaService(ctx, serviceConfig);
   registerImaRoute(ctx, serviceConfig, service);
+  await trackState(service.indexer);
   assert(ctx.captured.route && typeof ctx.captured.route.fetch === 'function', 'route handler registered');
   const handler = ctx.captured.route.fetch;
 
@@ -777,7 +831,6 @@ async function run() {
     const saved = await callRoute(handler, {
       action: 'saveSettings',
       syncEnabled: true,
-      syncKnowledgeBaseIds: [KB1, ` ${KB1} `, KB2],
       syncIntervalMinutes: 60,
       deepSyncHours: 12,
       embedding: { dimensions: 8, batchSize: 4 },
@@ -788,7 +841,7 @@ async function run() {
     assertEqual(editor.calls.length, 1);
     assertEqual(editor.calls[0].entry.options.id, 'ima');
     assertEqual(editor.current.syncEnabled, true);
-    assertEqual(editor.current.syncKnowledgeBaseIds.join(), [KB1, KB2].join());
+    assertEqual(Object.prototype.hasOwnProperty.call(editor.current, 'syncKnowledgeBaseIds'), false);
     assertEqual(editor.current.syncIntervalMinutes, 60);
     assertEqual(editor.current.deepSyncHours, 12);
     assertEqual(editor.current.embedding.dimensions, 8);
@@ -907,7 +960,7 @@ async function run() {
     await expectRouteError(handler, { action: 'startSync', mode: 'turbo' }, 400, 'mode 必须是 quick 或 deep');
     await expectRouteError(handler, { action: 'startSync', rebuild: 'yes' }, 400, 'rebuild 必须是布尔值');
     await expectRouteError(handler, { action: 'startSync', knowledgeBaseIds: [] }, 400, '非空');
-    await expectRouteError(handler, { action: 'saveSettings', syncKnowledgeBaseIds: [' '] }, 400, '非空');
+    await expectRouteError(handler, { action: 'saveSettings', syncKnowledgeBaseIds: [' '] }, 400, '未知参数');
     await expectRouteError(handler, { action: 'indexStatus', foo: 1 }, 400, '不接受参数');
 
     const badJson = await handler(
@@ -944,6 +997,214 @@ async function run() {
     assertEqual(ok.status, 200);
     assertEqual(ok.json.submitted, 1);
     assert(ok.json.result, 'upstream result passed through');
+  });
+
+  await check('tracked workspaces add only explicit libraries and articles and report per-document status', async () => {
+    state = makeState();
+    state.embedMode = 'ok';
+    embedCalls.length = 0;
+    const apiStore = makeStore({ IMA_CLIENT_ID: CLIENT_ID, IMA_API_KEY: API_KEY });
+    const apiConfig = {
+      ...serviceConfig,
+      indexDir: path.join(tmpRoot, 'idx-tracked-api'),
+      syncEnabled: false,
+    };
+    const apiCtx = makeCtx({ store: apiStore, editor: makeEditor({ ...apiConfig }) });
+    const apiService = createImaService(apiCtx, apiConfig);
+    registerImaRoute(apiCtx, apiConfig, apiService);
+    const apiHandler = apiCtx.captured.route.fetch;
+    try {
+      const initial = await callRoute(apiHandler, { action: 'knowledgeState' });
+      assertEqual(initial.status, 200);
+      assertEqual(initial.json.knowledgeBases.length, 0, 'fresh store starts without automatic libraries');
+      assertEqual(initial.json.documents.length, 0, 'fresh store starts without automatic articles');
+      assertEqual(initial.json.overview.total, 0);
+
+      await expectRouteError(
+        apiHandler,
+        { action: 'addKnowledgeDocument', knowledgeBaseId: KB1, mediaId: 'note_n1' },
+        400,
+        '请先添加目标知识库',
+      );
+      await expectRouteError(
+        apiHandler,
+        { action: 'addKnowledgeBase', knowledgeBaseId: 'ima_kb_missing' },
+        404,
+        '未找到知识库',
+      );
+
+      const addedKb = await callRoute(apiHandler, { action: 'addKnowledgeBase', knowledgeBaseId: KB1 });
+      assertEqual(addedKb.status, 200);
+      assertEqual(addedKb.json.knowledgeBase.name, '测试知识库');
+      assertEqual(addedKb.json.knowledgeBases.length, 1);
+      assertEqual(addedKb.json.knowledgeBases[0].summary.total, 0);
+      assertEqual(addedKb.json.documents.length, 0);
+
+      await expectRouteError(
+        apiHandler,
+        { action: 'addKnowledgeDocument', knowledgeBaseId: KB1, mediaId: 'note_missing' },
+        404,
+        '找到该文章',
+      );
+      await expectRouteError(
+        apiHandler,
+        { action: 'addKnowledgeDocument', knowledgeBaseId: KB1, mediaId: 'folder_f1' },
+        400,
+        '仅支持添加文章',
+      );
+
+      const addedNote = await callRoute(apiHandler, {
+        action: 'addKnowledgeDocument',
+        knowledgeBaseId: KB1,
+        mediaId: 'note_n1',
+      });
+      assertEqual(addedNote.status, 200);
+      assertEqual(addedNote.json.document.mediaId, 'note_n1');
+      assertEqual(addedNote.json.syncScheduled, false);
+      assertEqual(addedNote.json.documents.length, 1);
+      assertEqual(addedNote.json.documents[0].localStatus, 'pending');
+      assertEqual(addedNote.json.documents[0].vectorStatus, 'none');
+
+      const addedImage = await callRoute(apiHandler, {
+        action: 'addKnowledgeDocument',
+        knowledgeBaseId: KB1,
+        mediaId: 'img_i1',
+      });
+      assertEqual(addedImage.status, 200);
+      assertEqual(addedImage.json.documents.length, 2);
+      assertEqual(addedImage.json.documents.find((doc) => doc.mediaId === 'img_i1').vectorStatus, 'not-applicable');
+
+      const beforeSync = await callRoute(apiHandler, {
+        action: 'searchContent',
+        query: '部署',
+        mode: 'local',
+        limit: 5,
+      });
+      assertEqual(beforeSync.status, 200);
+      assertEqual(beforeSync.json.total, 0);
+      assertIncludes(beforeSync.json.hint, '已添加文章尚未同步');
+
+      const started = await callRoute(apiHandler, { action: 'startSync', mode: 'quick' });
+      assertEqual(started.status, 200);
+      assertEqual(started.json.started, true);
+      const done = await waitForSyncDone(apiService);
+      assertEqual(done.docs.total, 2);
+      assertEqual(done.docs.indexed, 1);
+      assertEqual(done.docs.skipped, 1);
+      assertEqual(done.embedding.vectors, 1);
+      assertEqual(done.tracked.total, 2);
+      assertEqual(done.tracked.synced, 1);
+      assertEqual(done.tracked.skipped, 1);
+      assertEqual(done.tracked.vectorized, 1);
+
+      const afterSync = await callRoute(apiHandler, { action: 'knowledgeState' });
+      assertEqual(afterSync.status, 200);
+      const syncedNote = afterSync.json.documents.find((doc) => doc.mediaId === 'note_n1');
+      const skippedImage = afterSync.json.documents.find((doc) => doc.mediaId === 'img_i1');
+      assertEqual(syncedNote.localStatus, 'synced');
+      assertEqual(syncedNote.indexStatus, 'indexed');
+      assertEqual(syncedNote.vectorStatus, 'complete');
+      assert(syncedNote.chunks > 0 && syncedNote.vectors === syncedNote.chunks);
+      assertEqual(skippedImage.localStatus, 'skipped');
+      assertEqual(skippedImage.vectorStatus, 'not-applicable');
+      assertEqual(afterSync.json.knowledgeBases[0].summary.synced, 1);
+      assertEqual(afterSync.json.knowledgeBases[0].summary.vectorized, 1);
+
+      const trackedOnly = await callRoute(apiHandler, {
+        action: 'searchContent',
+        query: '阿里云',
+        mode: 'local',
+        limit: 5,
+      });
+      assertEqual(trackedOnly.status, 200);
+      assertEqual(trackedOnly.json.total, 0, 'untracked article text must not be fetched or indexed');
+      const noteSearch = await callRoute(apiHandler, {
+        action: 'searchContent',
+        query: '部署',
+        mode: 'local',
+        limit: 5,
+      });
+      assertEqual(noteSearch.status, 200);
+      assertEqual(noteSearch.json.total, 1);
+      assertEqual(noteSearch.json.items[0].mediaId, 'note_n1');
+
+      const removedDoc = await callRoute(apiHandler, {
+        action: 'removeKnowledgeDocument',
+        knowledgeBaseId: KB1,
+        mediaId: 'note_n1',
+      });
+      assertEqual(removedDoc.status, 200);
+      assertEqual(removedDoc.json.removed, true);
+      assertEqual(removedDoc.json.documents.length, 1);
+      assertEqual(removedDoc.json.documents[0].mediaId, 'img_i1');
+      const afterDocRemoval = await callRoute(apiHandler, { action: 'searchContent', query: '部署', mode: 'local' });
+      assertEqual(afterDocRemoval.status, 200);
+      assertEqual(afterDocRemoval.json.total, 0, 'removed article chunks must disappear immediately');
+
+      const removedKb = await callRoute(apiHandler, { action: 'removeKnowledgeBase', knowledgeBaseId: KB1 });
+      assertEqual(removedKb.status, 200);
+      assertEqual(removedKb.json.removed, true);
+      assertEqual(removedKb.json.knowledgeBases.length, 0);
+      assertEqual(removedKb.json.documents.length, 0);
+      const removedAgain = await callRoute(apiHandler, { action: 'removeKnowledgeBase', knowledgeBaseId: KB1 });
+      assertEqual(removedAgain.status, 200);
+      assertEqual(removedAgain.json.removed, false, 'removing a library is idempotent');
+    } finally {
+      apiService.indexer?.stop?.();
+    }
+  });
+
+  await check('addAllKnowledgeDocuments selects every article in a tracked library recursively', async () => {
+    state = makeState();
+    const apiStore = makeStore({ IMA_CLIENT_ID: CLIENT_ID, IMA_API_KEY: API_KEY });
+    const apiConfig = {
+      ...serviceConfig,
+      indexDir: path.join(tmpRoot, 'idx-tracked-bulk-api'),
+      syncEnabled: false,
+    };
+    const apiCtx = makeCtx({ store: apiStore, editor: makeEditor({ ...apiConfig }) });
+    const apiService = createImaService(apiCtx, apiConfig);
+    registerImaRoute(apiCtx, apiConfig, apiService);
+    const apiHandler = apiCtx.captured.route.fetch;
+    try {
+      await expectRouteError(
+        apiHandler,
+        { action: 'addAllKnowledgeDocuments', knowledgeBaseId: KB1 },
+        400,
+        '请先添加目标知识库',
+      );
+
+      const addedKb = await callRoute(apiHandler, { action: 'addKnowledgeBase', knowledgeBaseId: KB1 });
+      assertEqual(addedKb.status, 200);
+
+      const selected = await callRoute(apiHandler, {
+        action: 'addAllKnowledgeDocuments',
+        knowledgeBaseId: KB1,
+      });
+      assertEqual(selected.status, 200);
+      assertEqual(selected.json.added, 6);
+      assertEqual(selected.json.existing, 0);
+      assertEqual(selected.json.total, 6);
+      assertEqual(selected.json.syncScheduled, false);
+      assertEqual(selected.json.documents.length, 6);
+      assert(!selected.json.documents.some((doc) => doc.mediaId === 'folder_f1'), 'folders must not be tracked as documents');
+      const nested = selected.json.documents.find((doc) => doc.mediaId === 'note_n2');
+      assert(nested, 'articles inside subfolders must be selected');
+      assertEqual(nested.folderPath, '设计文档');
+      assert(!selected.json.documents.some((doc) => doc.mediaId === 'markdown_m2'), 'other libraries must remain untouched');
+
+      const selectedAgain = await callRoute(apiHandler, {
+        action: 'addAllKnowledgeDocuments',
+        knowledgeBaseId: KB1,
+      });
+      assertEqual(selectedAgain.status, 200);
+      assertEqual(selectedAgain.json.added, 0);
+      assertEqual(selectedAgain.json.existing, 6);
+      assertEqual(selectedAgain.json.total, 6);
+      assertEqual(selectedAgain.json.documents.length, 6);
+    } finally {
+      apiService.indexer?.stop?.();
+    }
   });
 
   service?.indexer?.stop?.();

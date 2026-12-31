@@ -42,14 +42,14 @@ window.__ModuleLoader__.load({
         onboardingLink: 'Open the ima Open Platform',
         config: 'Configure',
         configTitle: 'ima configuration',
-        kbColumnTitle: 'Knowledge bases',
-        kbSearchPlaceholder: 'Search knowledge base names',
-        kbSearchLabel: 'Search knowledge base names',
+        kbColumnTitle: 'Added knowledge bases',
+        kbSearchPlaceholder: 'Search ima knowledge base names',
+        kbSearchLabel: 'Search ima knowledge base names',
         search: 'Search',
         searching: 'Searching…',
         clearSearch: 'Clear search',
-        kbEmptyAll: 'No knowledge bases are visible yet.',
-        kbEmptySearch: 'No knowledge bases matched your search.',
+        kbEmptyAll: 'No knowledge bases have been added yet.',
+        kbEmptySearch: 'No matching knowledge base was found in ima.',
         loadMore: 'Load more',
         loadingMore: 'Loading…',
         loadMoreError: 'Could not load more: {error}',
@@ -57,8 +57,8 @@ window.__ModuleLoader__.load({
         contentCountOne: '{count} item',
         charCount: '{count} characters',
         charCountOne: '{count} character',
-        selectKbPrompt: 'Choose a knowledge base on the left to start browsing',
-        selectKbHint: 'Once selected, you can browse folders, search titles, read notes and images, and import links.',
+        selectKbPrompt: 'Choose an added knowledge base on the left, or add one from ima',
+        selectKbHint: 'Only the knowledge bases and articles you add are shown and synced locally.',
         titleSearchPlaceholder: 'Search titles',
         titleSearchLabel: 'Search titles',
         importButton: 'Import links',
@@ -86,14 +86,14 @@ window.__ModuleLoader__.load({
         uploadUnknown: 'Could not confirm the upload. Check the destination before retrying.',
         uploadTooLarge: 'The file exceeds the upload size limit.',
         uploadEmpty: 'Choose a non-empty file.',
-        searchHint: 'ima search matches titles only, not note bodies. Switch to Full text to search content.',
+        searchHint: 'Title search matches only the titles of added articles. Use Full text or Semantic to search the local index.',
         searchResultsFor: 'Results for “{query}”',
         searchLimitNote: 'Showing up to {limit} results.',
-        backToDirectory: 'Back to directory',
+        backToDirectory: 'Back to added articles',
         breadcrumbLabel: 'Current location',
         folderEmpty: 'This folder is empty.',
-        searchEmpty: 'No items matched your search.',
-        searchEmptyHint: 'ima search matches titles only; try a different keyword.',
+        searchEmpty: 'No added articles matched your search.',
+        searchEmptyHint: 'No matching title among the added articles; try a different keyword or switch search mode.',
         modeLabel: 'Search mode',
         modeTitle: 'Title',
         modeContent: 'Full text',
@@ -135,15 +135,10 @@ window.__ModuleLoader__.load({
         syncNow: 'Sync now',
         syncDeep: 'Deep sync',
         syncRebuild: 'Rebuild index',
-        syncDeepHelper: 'Re-read documents in the saved scope.',
-        rebuildHelper: 'Rebuild the index for the saved scope.',
+        syncDeepHelper: 'Re-read the bodies of added articles.',
+        rebuildHelper: 'Rebuild the local index for added articles.',
         syncCurrent: 'Sync this base only',
-        syncAll: 'All knowledge bases',
-        syncPick: 'Choose knowledge bases',
-        syncCount: 'Selected bases: {count}',
-        syncScope: 'Default sync scope',
-        syncChoose: 'Select at least one knowledge base.',
-        syncHint: 'Sync now uses this selection once. Save to apply it to automatic sync, manual sync and rebuilds. Other bases keep their existing index.',
+        syncHint: 'Only added articles are indexed and synced.',
         rebuildConfirm: 'Clear and rebuild the local index for this scope? {scope}',
         rebuildConfirmYes: 'Rebuild',
         syncStarted: 'Index sync started ({mode}).',
@@ -315,6 +310,65 @@ window.__ModuleLoader__.load({
         cfgSavedReloadFailed: 'Saved, but the plugin did not respond after reloading. Retry loading the status.',
         cfgRetryReload: 'Retry loading status',
         cfgReloadingStatus: 'Reloading plugin status…',
+        kbAddToggle: 'Find and add knowledge bases',
+        kbAddHint: 'Search ima by knowledge base name, then add only the exact results you choose.',
+        kbAddSearchPlaceholder: 'Search ima knowledge base names',
+        kbAddSearchLabel: 'Search ima knowledge base names',
+        kbAddNeedQuery: 'Enter a knowledge base name to search ima.',
+        kbAddNotFound: 'No knowledge base named “{query}” was found in ima. Check the name and current account permissions.',
+        kbAddAction: 'Add',
+        kbAddedBadge: 'Added',
+        kbAddSuccess: 'Added knowledge base “{name}”.',
+        kbEmptyAdded: 'No knowledge bases added yet.',
+        kbEmptyAddedHint: 'Use “Find and add knowledge bases” above to search ima and add one.',
+        kbRemoveAction: 'Remove',
+        kbRemoveAria: 'Remove added knowledge base “{name}”',
+        kbRemoveConfirm: 'Remove knowledge base “{name}” from this plugin? Its added articles and local index data will also be removed; nothing is deleted from ima.',
+        kbRemoveConfirmYes: 'Remove from plugin',
+        kbRemoveSuccess: 'Removed knowledge base “{name}”.',
+        docAddToggle: 'Find and add articles',
+        docAddHint: 'Search by title inside this knowledge base, then add only the articles you choose.',
+        docAddAllAction: 'Select all documents in this knowledge base',
+        docAddAllHint: 'Select every article in this knowledge base, including subfolders, and add them to the plugin list. Folders are not added and ima content is not changed.',
+        docAddAllBusy: 'Selecting all documents…',
+        docAddAllSuccess: 'Selected all articles in “{name}”: {added} added, {total} in the list in total. Local sync will start shortly.',
+        docAddSearchPlaceholder: 'Search ima article titles',
+        docAddSearchLabel: 'Search ima article titles',
+        docAddNeedQuery: 'Enter an article title to search this knowledge base.',
+        docAddNotFound: 'No article titled “{query}” was found in this knowledge base. Check the title and current account permissions.',
+        docAddAction: 'Add',
+        docAddedBadge: 'Added',
+        docAddSuccess: 'Added article “{name}”. It will start local sync shortly.',
+        docEmptyAdded: 'No articles added yet.',
+        docEmptyAddedHint: 'Use “Find and add articles” above to search by title and add the ones you need.',
+        docRemoveAction: 'Remove',
+        docRemoveAria: 'Remove added article “{name}”',
+        docRemoveConfirm: 'Remove article “{name}” from this plugin? Its local index and vectors will also be removed.',
+        docRemoveConfirmYes: 'Remove from plugin',
+        docRemoveSuccess: 'Removed article “{name}”.',
+        folderNotAddable: 'Folders cannot be added',
+        docSyncSynced: 'Local sync complete',
+        docSyncPending: 'Waiting for local sync',
+        docSyncSkipped: 'Not indexed (preview only)',
+        docSyncError: 'Local sync failed',
+        docSyncMissing: 'Missing in ima',
+        docVectorComplete: 'Vectorized {vectors}/{chunks}',
+        docVectorPartial: 'Partly vectorized {vectors}/{chunks}',
+        docVectorNone: 'Not vectorized ({vectors}/{chunks})',
+        docVectorNotApplicable: 'Vectorization not applicable',
+        docStatusTitle: 'Local sync: {local}. Vector status: {vector}.',
+        trackedDocCount: 'Added articles: {count}',
+        trackedDocCountWithTotal: 'Added articles: {count} of {total}',
+        trackedIndexSummary: 'Added articles: {synced}/{total} synced locally · {vectorized} vectorized · {chunks} chunks · last sync {lastSync}',
+        trackedIndexIssues: 'Pending {pending} · skipped {skipped} · failed {error} · missing {missing}',
+        trackedSyncScope: 'Only added articles are synced. Remove an article to stop syncing it.',
+        rebuildConfirmTracked: 'Clear and rebuild the local index for all added articles?',
+        addingText: 'Adding…',
+        removeTitle: 'Remove from this plugin',
+        removingText: 'Removing…',
+        importNoTrackedBases: 'Add a knowledge base first, then import links into it.',
+        importSuccessNeedAdd: 'After ima processes them, use “Find and add articles” to add the exact articles you need.',
+        uploadNoTrackedBases: 'No knowledge base has been added yet. Add one under the ima panel first.',
         configReadOnlyNote: 'This DSH composition does not allow saving credentials from the UI; configure them through cordis.patch.yml or environment variables instead.',
       },
       zh: {
@@ -343,14 +397,14 @@ window.__ModuleLoader__.load({
         onboardingLink: '前往 ima 开放平台',
         config: '配置',
         configTitle: 'ima 配置',
-        kbColumnTitle: '知识库',
-        kbSearchPlaceholder: '搜索知识库名称',
-        kbSearchLabel: '搜索知识库名称',
+        kbColumnTitle: '已添加知识库',
+        kbSearchPlaceholder: '搜索 ima 知识库名称',
+        kbSearchLabel: '搜索 ima 知识库名称',
         search: '搜索',
         searching: '搜索中…',
         clearSearch: '清除搜索',
-        kbEmptyAll: '还没有可见的知识库。',
-        kbEmptySearch: '没有找到匹配的知识库。',
+        kbEmptyAll: '还没有添加知识库。',
+        kbEmptySearch: 'ima 中没有找到匹配的知识库。',
         loadMore: '加载更多',
         loadingMore: '加载中…',
         loadMoreError: '加载更多失败：{error}',
@@ -358,8 +412,8 @@ window.__ModuleLoader__.load({
         contentCountOne: '{count} 条内容',
         charCount: '{count} 字符',
         charCountOne: '{count} 字符',
-        selectKbPrompt: '选择左侧知识库开始浏览',
-        selectKbHint: '选中后可以浏览目录、按标题搜索、阅读笔记与图片，以及导入链接。',
+        selectKbPrompt: '选择左侧已添加的知识库，或从 ima 查找并添加',
+        selectKbHint: '只有手动添加的知识库和文章会展示，并进入本地同步范围。',
         titleSearchPlaceholder: '搜索标题',
         titleSearchLabel: '搜索标题',
         importButton: '导入链接',
@@ -387,14 +441,14 @@ window.__ModuleLoader__.load({
         uploadUnknown: '未能确认上传结果，请先查看目标目录再重试。',
         uploadTooLarge: '文件超过上传大小限制。',
         uploadEmpty: '请选择非空文件。',
-        searchHint: 'ima 搜索只匹配标题，不搜正文；需要按正文查找时，可切换到“全文”。',
+        searchHint: '标题搜索只在已添加文章里匹配标题；全文和语义搜索使用本地索引。',
         searchResultsFor: '搜索“{query}”的结果',
         searchLimitNote: '最多显示 {limit} 条结果。',
-        backToDirectory: '返回目录',
+        backToDirectory: '返回已添加文章',
         breadcrumbLabel: '当前位置',
         folderEmpty: '这个文件夹里还没有内容。',
-        searchEmpty: '没有找到匹配的条目。',
-        searchEmptyHint: 'ima 搜索只匹配标题，可以尝试更换关键词。',
+        searchEmpty: '已添加文章中没有匹配的标题。',
+        searchEmptyHint: '已添加文章里没有匹配的标题，请尝试其他关键词或切换搜索模式。',
         modeLabel: '搜索方式',
         modeTitle: '标题',
         modeContent: '全文',
@@ -436,15 +490,10 @@ window.__ModuleLoader__.load({
         syncNow: '立即同步',
         syncDeep: '深度同步',
         syncRebuild: '重建索引',
-        syncDeepHelper: '重新读取默认范围内的文档正文。',
-        rebuildHelper: '重新建立默认范围内的索引。',
+        syncDeepHelper: '重新读取已添加文章的正文。',
+        rebuildHelper: '为已添加文章重新建立本地索引。',
         syncCurrent: '仅同步当前库',
-        syncAll: '全部知识库',
-        syncPick: '选择知识库',
-        syncCount: '已选 {count} 个知识库',
-        syncScope: '默认同步范围',
-        syncChoose: '请至少勾选一个知识库。',
-        syncHint: '“立即同步”按当前选择执行一次。保存后，自动同步、手动同步和重建都按此范围执行。其他库的已有索引会保留。',
+        syncHint: '只有手动添加的文章会进入本地索引和同步范围。',
         rebuildConfirm: '确认清除并重建以下范围的本地索引？{scope}',
         rebuildConfirmYes: '确认重建',
         syncStarted: '已开始索引同步（{mode}）。',
@@ -616,6 +665,65 @@ window.__ModuleLoader__.load({
         cfgSavedReloadFailed: '已保存，但插件重载后暂未响应，请重试刷新状态。',
         cfgRetryReload: '重试加载状态',
         cfgReloadingStatus: '正在重新加载插件状态…',
+        kbAddToggle: '查找并添加知识库',
+        kbAddHint: '按知识库名称搜索 ima，只添加你确认需要的结果。',
+        kbAddSearchPlaceholder: '搜索 ima 知识库名称',
+        kbAddSearchLabel: '搜索 ima 知识库名称',
+        kbAddNeedQuery: '请输入知识库名称再搜索 ima。',
+        kbAddNotFound: 'ima 中没有找到名为“{query}”的知识库，请检查名称和当前账号权限。',
+        kbAddAction: '添加',
+        kbAddedBadge: '已添加',
+        kbAddSuccess: '已添加知识库“{name}”。',
+        kbEmptyAdded: '还没有添加知识库。',
+        kbEmptyAddedHint: '使用上方“查找并添加知识库”，搜索 ima 并添加需要的知识库。',
+        kbRemoveAction: '移除',
+        kbRemoveAria: '移除已添加的知识库“{name}”',
+        kbRemoveConfirm: '从插件中移除知识库“{name}”？它已添加的文章和本地索引数据也会被移除，但不会删除 ima 云端内容。',
+        kbRemoveConfirmYes: '从插件移除',
+        kbRemoveSuccess: '已移除知识库“{name}”。',
+        docAddToggle: '查找并添加文章',
+        docAddHint: '在该知识库内按标题搜索，只添加你确认需要的文章。',
+        docAddAllAction: '全选当前知识库全部文档',
+        docAddAllHint: '全选当前知识库（含子文件夹）的全部文章并加入插件列表；文件夹本身不会添加，也不会修改 ima 云端内容。',
+        docAddAllBusy: '正在全选全部文档…',
+        docAddAllSuccess: '已全选知识库“{name}”的全部文章：本次新增 {added} 篇，共 {total} 篇已加入列表；稍后会开始本地同步。',
+        docAddSearchPlaceholder: '搜索 ima 文章标题',
+        docAddSearchLabel: '搜索 ima 文章标题',
+        docAddNeedQuery: '请输入文章标题再搜索该知识库。',
+        docAddNotFound: '该知识库中没有找到标题为“{query}”的文章，请检查标题和当前账号权限。',
+        docAddAction: '添加',
+        docAddedBadge: '已添加',
+        docAddSuccess: '已添加文章“{name}”，稍后会开始本地同步。',
+        docEmptyAdded: '还没有添加文章。',
+        docEmptyAddedHint: '使用上方“查找并添加文章”，按标题搜索并添加需要的文章。',
+        docRemoveAction: '移除',
+        docRemoveAria: '移除已添加的文章“{name}”',
+        docRemoveConfirm: '从插件中移除文章“{name}”？它的本地索引和向量也会被移除。',
+        docRemoveConfirmYes: '从插件移除',
+        docRemoveSuccess: '已移除文章“{name}”。',
+        folderNotAddable: '文件夹不可添加',
+        docSyncSynced: '本地已同步',
+        docSyncPending: '等待本地同步',
+        docSyncSkipped: '不进入本地索引（仅预览）',
+        docSyncError: '本地同步失败',
+        docSyncMissing: 'ima 中已找不到',
+        docVectorComplete: '已向量化 {vectors}/{chunks}',
+        docVectorPartial: '部分向量化 {vectors}/{chunks}',
+        docVectorNone: '未向量化（{vectors}/{chunks}）',
+        docVectorNotApplicable: '不参与向量化',
+        docStatusTitle: '本地同步：{local}。向量状态：{vector}。',
+        trackedDocCount: '已添加文章：{count} 篇',
+        trackedDocCountWithTotal: '已添加文章：{count} 篇 / 共 {total} 篇',
+        trackedIndexSummary: '已添加文章：本地已同步 {synced}/{total} · 已向量化 {vectorized} 篇 · {chunks} 个片段 · 上次同步 {lastSync}',
+        trackedIndexIssues: '待同步 {pending} · 跳过 {skipped} · 失败 {error} · 缺失 {missing}',
+        trackedSyncScope: '只有已添加文章会同步；移除文章后不再同步。',
+        rebuildConfirmTracked: '确认清除并重建所有已添加文章的本地索引？',
+        addingText: '添加中…',
+        removeTitle: '从插件中移除',
+        removingText: '移除中…',
+        importNoTrackedBases: '请先添加知识库，再向其中导入链接。',
+        importSuccessNeedAdd: 'ima 处理完成后，请使用“查找并添加文章”添加你需要的文章。',
+        uploadNoTrackedBases: '还没有添加知识库，请先在 ima 面板中查找并添加。',
         configReadOnlyNote: '当前 DSH 组合不支持从界面保存凭据，请通过 cordis.patch.yml 或环境变量配置。',
       },
     };
@@ -711,7 +819,20 @@ window.__ModuleLoader__.load({
       if (/^向量模型未返回查询向量/.test(m)) return 'The embedding provider did not return a query vector.';
       if (/^本地索引中没有匹配/.test(m)) return 'No matching body content was found in the local index.';
       if ((hit = m.match(/^有 (\d+) 个文档上次同步失败/))) return `${hit[1]} document(s) failed to sync last time; try syncing again later. Indexed content is still searchable.`;
+      // Tracked knowledge bases and articles
+      if (/^未找到知识库/.test(m)) return `Knowledge base not found. Check the ID, access permissions, and whether it still exists. (${m})`;
+      if (/^未找到文章/.test(m)) return `Article not found. Check the ID, access permissions, and whether it still exists. (${m})`;
+      if (/未在知识库.*找到该文章/.test(m)) return 'The article was not found in this knowledge base. Check its ID, permissions, or whether it still exists.';
+      if (/请先添加目标知识库/.test(m)) return 'Add the target knowledge base first, then add articles from it.';
+      if (/仅支持添加文章/.test(m)) return 'Only articles can be added; folders are not supported.';
+      if (/未找到或无权访问指定知识库/.test(m)) return 'One or more knowledge bases were not found or are not accessible.';
+      if ((hit = m.match(/^添加知识库失败[：:]\s*(.*)$/s))) return `Failed to add the knowledge base: ${englishHostError(hit[1])}`;
+      if ((hit = m.match(/^移除知识库失败[：:]\s*(.*)$/s))) return `Failed to remove the knowledge base: ${englishHostError(hit[1])}`;
+      if ((hit = m.match(/^添加文章失败[：:]\s*(.*)$/s))) return `Failed to add the article: ${englishHostError(hit[1])}`;
+      if ((hit = m.match(/^移除文章失败[：:]\s*(.*)$/s))) return `Failed to remove the article: ${englishHostError(hit[1])}`;
+      if ((hit = m.match(/^查看已添加知识库失败[：:]\s*(.*)$/s))) return `Failed to read saved knowledge bases: ${englishHostError(hit[1])}`;
       // Sync
+      if ((hit = m.match(/^同步完成，但有 (\d+) 篇已添加文章未完成本地同步[：:]\s*(.*)$/s))) return `Sync finished with ${hit[1]} added article(s) not synced locally: ${englishHostError(hit[2])}`;
       if ((hit = m.match(/^同步完成，但有 (\d+) 个文档失败[：:]\s*(.*)$/s))) return `Sync finished with ${hit[1]} failed document(s): ${englishHostError(hit[2])}`;
       if (/同步.*(?:已在运行|正在运行|进行中|已在进行)|^(?:已有|存在).*同步任务/.test(m)) return 'A sync is already running. Waiting for it to finish.';
       if (/^(?:启动|开始)同步失败|^无法(?:启动|开始)同步/.test(m)) return 'Could not start the sync. Please try again.';
@@ -937,7 +1058,6 @@ window.__ModuleLoader__.load({
       const embedding = settings.embedding || {};
       const indexEmbedding = index.embedding || {};
       return {
-        syncKnowledgeBaseIds: settings.syncKnowledgeBaseIds ?? index.syncKnowledgeBaseIds ?? null,
         syncEnabled: typeof settings.syncEnabled === 'boolean' ? settings.syncEnabled : index.syncEnabled !== false,
         syncIntervalMinutes: String(typeof settings.syncIntervalMinutes === 'number' ? settings.syncIntervalMinutes : (typeof index.syncIntervalMinutes === 'number' ? index.syncIntervalMinutes : 30)),
         deepSyncHours: String(typeof settings.deepSyncHours === 'number' ? settings.deepSyncHours : (typeof index.deepSyncHours === 'number' ? index.deepSyncHours : 24)),
@@ -1342,6 +1462,24 @@ window.__ModuleLoader__.load({
       imageDialogCaption: { fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0 },
       imageDialogBody: { padding: 12, overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'var(--dsw-alias-bg-base)' },
       imageDialogImage: { display: 'block', maxWidth: '100%', maxHeight: 'calc(100vh - 120px)', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 6 },
+      sectionHeadingRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
+      addPanel: { padding: 10, borderRadius: 12, border: '1px dashed var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-base)', marginBottom: 10, boxSizing: 'border-box' },
+      addPanelTitle: { margin: '0 0 4px', fontSize: 12.5, fontWeight: 600, lineHeight: 1.45, color: 'var(--dsw-alias-label-primary)' },
+      addPanelHint: { margin: '0 0 8px', fontSize: 11.5, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', overflowWrap: 'anywhere' },
+      addResultList: { display: 'grid', gap: 6, marginTop: 8 },
+      addResult: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 9px', borderRadius: 9, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', boxSizing: 'border-box' },
+      addResultMain: { flex: 1, minWidth: 0 },
+      addResultTitle: { display: 'block', fontSize: 13, fontWeight: 550, lineHeight: 1.45, color: 'var(--dsw-alias-label-primary)', overflowWrap: 'anywhere' },
+      addResultDesc: { display: 'block', marginTop: 2, fontSize: 11.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)', overflowWrap: 'anywhere' },
+      rowWrap: { display: 'flex', alignItems: 'stretch', gap: 5, minWidth: 0 },
+      rowMain: { flex: 1, minWidth: 0, width: 'auto' },
+      rowRemove: { flexShrink: 0, width: 32, padding: 0, display: 'grid', placeItems: 'center', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'transparent', color: 'var(--dsw-alias-label-tertiary)', cursor: 'pointer', boxSizing: 'border-box' },
+      badgeRow: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 3 },
+      statusBadge: { display: 'inline-flex', alignItems: 'center', padding: '2px 7px', borderRadius: 999, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-label-tertiary)', fontSize: 11, lineHeight: 1.45, whiteSpace: 'nowrap' },
+      statusOk: { borderColor: 'var(--dsw-alias-state-success-primary)', color: 'var(--dsw-alias-state-success-primary)' },
+      statusWarn: { borderColor: 'var(--dsw-alias-state-warn-primary)', color: 'var(--dsw-alias-state-warn-label)' },
+      statusError: { borderColor: 'var(--dsw-alias-state-error-primary)', color: 'var(--dsw-alias-state-error-primary)' },
+      itemMeta: { fontSize: 11.5, lineHeight: 1.45, color: 'var(--dsw-alias-label-tertiary)', overflowWrap: 'anywhere' },
     };
 
     function mdSafeUrl(raw, image) {
@@ -2247,59 +2385,6 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function SyncScope({ ids, onChange, disabled, t }) {
-      const [items, setItems] = useState([]);
-      const [cursor, setCursor] = useState('');
-      const [next, setNext] = useState('');
-      const [error, setError] = useState('');
-      const [loading, setLoading] = useState(false);
-      const [retry, setRetry] = useState(0);
-      const limited = ids !== null;
-      useEffect(() => {
-        if (!limited) return;
-        let cancelled = false;
-        setLoading(true);
-        setError('');
-        post('listKnowledgeBases', { cursor, limit: KB_PAGE_SIZE }).then((data) => {
-          if (cancelled) return;
-          setItems((prev) => mergeUnique(prev, data.items, !!cursor));
-          setNext(!data.isEnd && data.nextCursor !== cursor ? data.nextCursor : '');
-        }).catch((err) => {
-          if (!cancelled) setError(errorText(err, t));
-        }).finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-        return () => { cancelled = true; };
-      }, [limited, cursor, retry, t]);
-
-      const choices = new Map(items.map((kb) => [kb.id, kb.name || kb.id]));
-      for (const id of ids || []) if (!choices.has(id)) choices.set(id, id);
-      return h('div', { style: styles.field },
-        h('label', { style: styles.fieldLabel, htmlFor: 'ima-sync-scope' }, t('syncScope')),
-        h('select', {
-          id: 'ima-sync-scope', style: styles.input, disabled, value: limited ? 'some' : 'all',
-          onChange: (event) => {
-            setCursor('');
-            onChange(event.target.value === 'all' ? null : []);
-          },
-        }, h('option', { value: 'all' }, t('syncAll')), h('option', { value: 'some' }, t('syncPick'))),
-        limited && h('div', { style: { maxHeight: 200, overflowY: 'auto' } },
-          Array.from(choices, ([id, name]) => h('label', { key: id, style: { ...styles.checkboxRow, padding: '5px 0' } },
-            h('input', {
-              type: 'checkbox', style: styles.checkbox, disabled, checked: ids.includes(id),
-              onChange: (event) => onChange(event.target.checked ? [...ids, id] : ids.filter((value) => value !== id)),
-            }),
-            h('span', { title: id, style: { overflowWrap: 'anywhere' } }, name),
-          )),
-          loading ? t('loading') : error ? h(ErrorNotice, { text: error, onRetry: () => setRetry((n) => n + 1), t })
-            : next ? h('button', { type: 'button', style: styles.smallButton, onClick: () => setCursor(next) }, t('loadMore'))
-              : !choices.size && t('kbEmptyAll'),
-        ),
-        limited && h('div', { role: 'status', style: styles.helper }, ids.length ? tr(t, 'syncCount', { count: ids.length }) : t('syncChoose')),
-        h('div', { style: styles.helper }, t('syncHint')),
-      );
-    }
-
     function ConfigForm({ ctx, t, mode, onStatusChange, onBusyChange, onIndexChange }) {
       useLocaleSnapshot(ctx);
       const alive = useRef(true);
@@ -2324,8 +2409,7 @@ window.__ModuleLoader__.load({
       const [index, setIndex] = useState(null);
       const [indexLoading, setIndexLoading] = useState(true);
       const [indexError, setIndexError] = useState(null);
-      const [syncForm, setSyncForm] = useState({ syncEnabled: true, syncKnowledgeBaseIds: null, syncIntervalMinutes: '30', deepSyncHours: '24' });
-      const emptyScope = syncForm.syncKnowledgeBaseIds?.length === 0;
+      const [syncForm, setSyncForm] = useState({ syncEnabled: true, syncIntervalMinutes: '30', deepSyncHours: '24' });
       const [embeddingForm, setEmbeddingForm] = useState({ embeddingEnabled: false, baseUrl: '', model: '', dimensions: '0', batchSize: '10', timeoutMs: '30000' });
       const [syncBusy, setSyncBusy] = useState(false);
       const [syncActionBusy, setSyncActionBusy] = useState(false);
@@ -2376,7 +2460,7 @@ window.__ModuleLoader__.load({
         setIndexLoading(false);
         const next = formFromSettings(data);
         if (!syncDirtyRef.current) {
-          setSyncForm({ syncEnabled: next.syncEnabled, syncKnowledgeBaseIds: next.syncKnowledgeBaseIds, syncIntervalMinutes: next.syncIntervalMinutes, deepSyncHours: next.deepSyncHours });
+          setSyncForm({ syncEnabled: next.syncEnabled, syncIntervalMinutes: next.syncIntervalMinutes, deepSyncHours: next.deepSyncHours });
         }
         if (!embeddingDirtyRef.current) {
           setEmbeddingForm({
@@ -2447,7 +2531,7 @@ window.__ModuleLoader__.load({
         setSyncMessage(null);
         setSyncActionBusy(true);
         try {
-          const data = await post('startSync', { mode: 'quick', knowledgeBaseIds: syncForm.syncKnowledgeBaseIds });
+          const data = await post('startSync', { mode: 'quick' });
           if (!alive.current) return;
           if (data && data.index) applyIndexData({ index: data.index });
           setSyncMessage({ kind: 'success', text: data && data.alreadyRunning ? t('syncAlreadyRunning') : t('cfgSyncStarted') });
@@ -2602,7 +2686,6 @@ window.__ModuleLoader__.load({
         try {
           const payload = {
             syncEnabled: !!syncForm.syncEnabled,
-            syncKnowledgeBaseIds: syncForm.syncKnowledgeBaseIds,
             syncIntervalMinutes: numberOrRaw(syncForm.syncIntervalMinutes),
             deepSyncHours: numberOrRaw(syncForm.deepSyncHours),
           };
@@ -2901,14 +2984,6 @@ window.__ModuleLoader__.load({
           h('h4', { style: styles.cfgSectionTitle }, t('cfgSyncSection')),
           renderIndexStats(),
           h('form', { onSubmit: runSaveSync, noValidate: true, style: styles.form, 'aria-label': t('cfgSyncFormLabel') },
-            h(SyncScope, {
-              ids: syncForm.syncKnowledgeBaseIds, disabled: anyBusy, t,
-              onChange: (ids) => {
-                syncDirtyRef.current = true;
-                setSyncMessage(null);
-                setSyncForm((prev) => ({ ...prev, syncKnowledgeBaseIds: ids }));
-              },
-            }),
             h('div', { style: styles.field },
               h('label', { style: styles.checkboxRow, htmlFor: 'dsh-ima-sync-enabled' },
                 h('input', {
@@ -2925,6 +3000,7 @@ window.__ModuleLoader__.load({
                 h('span', { style: styles.checkboxLabel }, t('cfgSyncEnabled')),
               ),
               h('div', { style: styles.helper }, t('cfgSyncEnabledHint')),
+              h('div', { style: styles.helper }, t('cfgSyncScopeNote')),
             ),
             h('div', { style: styles.fieldGrid },
               h('div', { style: styles.gridField },
@@ -2969,11 +3045,11 @@ window.__ModuleLoader__.load({
             h('div', { style: styles.formActions },
               h('button', {
                 type: 'button',
-                style: btn(styles.secondaryButton, emptyScope || anyBusy || !index || index.available === false || indexRunningConfig),
-                disabled: emptyScope || anyBusy || !index || index.available === false || indexRunningConfig,
+                style: btn(styles.secondaryButton, anyBusy || !index || index.available === false || indexRunningConfig || !(index.tracked && index.tracked.total > 0)),
+                disabled: anyBusy || !index || index.available === false || indexRunningConfig || !(index.tracked && index.tracked.total > 0),
                 onClick: runConfigSync,
               }, indexRunningConfig || syncActionBusy ? t('cfgSyncing') : t('cfgSyncNow')),
-              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy || emptyScope || indexRunningConfig), disabled: anyBusy || emptyScope || indexRunningConfig }, syncBusy || reloadBusy ? t('saving') : t('cfgSaveSync')),
+              h('button', { type: 'submit', style: btn(styles.primaryButton, anyBusy || indexRunningConfig), disabled: anyBusy || indexRunningConfig }, syncBusy || reloadBusy ? t('saving') : t('cfgSaveSync')),
             ),
             renderMessage(syncMessage),
           ),
@@ -3293,7 +3369,7 @@ window.__ModuleLoader__.load({
       ? `${path[0].name} / ${t('uploadRoot')}`
       : path.map((part) => part.name).join(' / ');
 
-    function UploadDestination({ t, onSelect, onCancel }) {
+    function UploadDestination({ t, onSelect, onCancel, trackedKbs = [] }) {
       const [path, setPath] = useState([]);
       const [cursor, setCursor] = useState('');
       const [items, setItems] = useState([]);
@@ -3313,6 +3389,12 @@ window.__ModuleLoader__.load({
         let cancelled = false;
         setLoading(true);
         setError('');
+        if (!path.length) {
+          setItems(trackedKbs.map((kb) => ({ id: kb.id, name: kb.name || kb.id })));
+          setNext('');
+          setLoading(false);
+          return () => { cancelled = true; };
+        }
         const params = { cursor };
         if (path.length) params.knowledgeBaseId = path[0].id;
         if (path.length > 1) params.folderId = path[path.length - 1].id;
@@ -3327,7 +3409,7 @@ window.__ModuleLoader__.load({
           if (!cancelled) setLoading(false);
         });
         return () => { cancelled = true; };
-      }, [path, cursor, retry, t]);
+      }, [path, cursor, retry, t, trackedKbs]);
       return h('div', null,
         h('div', { style: styles.actionRow },
           h('button', { type: 'button', style: styles.smallButton, onClick: () => navigate([]) }, t('uploadBases')),
@@ -3344,7 +3426,7 @@ window.__ModuleLoader__.load({
               onClick: () => navigate([...path, { id: item.id, name }]),
             }, h('span', { style: styles.actionRow }, h(Icon, { name: path.length ? 'folder' : 'ima', size: 16 }), name));
           }),
-          !items.length && !error && !loading ? h('div', { style: styles.helper }, t(path.length ? 'uploadNoFolders' : 'importTargetEmpty')) : null,
+          !items.length && !error && !loading ? h('div', { style: styles.helper }, t(path.length ? 'uploadNoFolders' : 'uploadNoTrackedBases')) : null,
           loading ? h('div', { role: 'status' }, t('loading'))
             : error ? h(ErrorNotice, { text: error, onRetry: () => setRetry((n) => n + 1), t })
               : next ? h('button', { type: 'button', style: styles.smallButton, onClick: () => setCursor(next) }, t('loadMore')) : null,
@@ -3410,7 +3492,7 @@ window.__ModuleLoader__.load({
       return data;
     }
 
-    function UploadDialog({ initialPath, t, onClose, onUploaded }) {
+    function UploadDialog({ initialPath, trackedKbs = [], t, onClose, onUploaded }) {
       const [target, setTarget] = useState(initialPath);
       const [choosing, setChoosing] = useState(false);
       const [queue, setQueue] = useState([]);
@@ -3466,7 +3548,7 @@ window.__ModuleLoader__.load({
       const preventDrop = (event) => { event.stopPropagation(); event.preventDefault(); };
       return h(Modal, { title: t('uploadButton'), onClose, busy, t, width: 580 },
         choosing ? h(UploadDestination, {
-          t, onCancel: () => setChoosing(false), onSelect: (path) => { setTarget(path); setChoosing(false); },
+          t, trackedKbs, onCancel: () => setChoosing(false), onSelect: (path) => { setTarget(path); setChoosing(false); },
         }) : h('div', {
           onDragOver: (event) => { preventDrop(event); if (!busy) setDragging(true); },
           onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); },
@@ -3514,66 +3596,27 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function ImportDialog({ kb, t, onClose, onImported }) {
+    function ImportDialog({ kb, trackedKbs = [], t, onClose, onImported }) {
       const alive = useRef(true);
-      const seq = useRef(0);
-      const [targets, setTargets] = useState([]);
-      const [targetsEnd, setTargetsEnd] = useState(true);
-      const [targetsCursor, setTargetsCursor] = useState('');
-      const [targetsLoading, setTargetsLoading] = useState(true);
-      const [targetsMore, setTargetsMore] = useState(false);
-      const [targetsError, setTargetsError] = useState(null);
       const [targetId, setTargetId] = useState('');
       const [urlsText, setUrlsText] = useState('');
       const [busy, setBusy] = useState(false);
       const [error, setError] = useState(null);
+      const targets = (Array.isArray(trackedKbs) ? trackedKbs : [])
+        .filter((entry) => entry && entry.id != null && String(entry.id) !== '');
 
       useEffect(() => {
         alive.current = true;
         return () => { alive.current = false; };
       }, []);
 
-      const loadTargets = useCallback(async (append, cursor) => {
-        const id = ++seq.current;
-        if (append) {
-          setTargetsMore(true);
-          setTargetsError(null);
-        } else {
-          setTargetsLoading(true);
-          setTargetsError(null);
-        }
-        try {
-          const params = {};
-          if (append && cursor) params.cursor = cursor;
-          const data = await post('addableKnowledgeBases', params);
-          if (!alive.current || id !== seq.current) return;
-          const raw = Array.isArray(data.items) ? data.items : [];
-          const list = raw.filter((entry) => entry && entry.id != null && String(entry.id) !== '');
-          setTargets((prev) => mergeUnique(prev, list, append));
-          setTargetsEnd(data.isEnd !== false);
-          setTargetsCursor(typeof data.nextCursor === 'string' ? data.nextCursor : '');
-          setTargetsError(null);
-        } catch (err) {
-          if (!alive.current || id !== seq.current) return;
-          setTargetsError(errorText(err, t));
-        } finally {
-          if (alive.current && id === seq.current) {
-            setTargetsLoading(false);
-            setTargetsMore(false);
-          }
-        }
-      }, [t]);
-
       useEffect(() => {
-        loadTargets(false, '');
-      }, [loadTargets]);
-
-      useEffect(() => {
-        if (targetId) return;
-        if (!targets.length) return;
-        const hasKb = kb && targets.some((entry) => String(entry.id) === String(kb.id));
-        setTargetId(hasKb ? String(kb.id) : String(targets[0].id));
-      }, [targets, kb, targetId]);
+        if (targetId && targets.some((entry) => String(entry.id) === String(targetId))) return;
+        const preferred = kb && targets.some((entry) => String(entry.id) === String(kb.id))
+          ? String(kb.id)
+          : (targets[0] ? String(targets[0].id) : '');
+        setTargetId(preferred);
+      }, [kb, targets, targetId]);
 
       const submit = useCallback(async () => {
         if (busy) return;
@@ -3606,19 +3649,9 @@ window.__ModuleLoader__.load({
         if (!busy) submit();
       };
 
-      const notAddable = !!(kb && !targetsLoading && !targetsError && targets.length > 0 && !targets.some((entry) => String(entry.id) === String(kb.id)));
-
-      let targetControl;
-      if (targetsLoading && targets.length === 0) {
-        targetControl = h('div', { style: styles.loadingBox, role: 'status' }, t('importTargetLoading'));
-      } else if (targetsError && targets.length === 0) {
-        targetControl = h(ErrorNotice, { text: targetsError, onRetry: () => loadTargets(false, ''), t });
-      } else if (targets.length === 0) {
-        targetControl = h('div', { style: styles.emptyBox }, t('importTargetEmpty'));
-      } else {
-        targetControl = [
-          h('select', {
-            key: 'select',
+      const targetControl = targets.length === 0
+        ? h('div', { style: styles.emptyBox }, t('importNoTrackedBases'))
+        : h('select', {
             id: 'dsh-ima-import-target',
             value: targetId,
             disabled: busy,
@@ -3630,32 +3663,13 @@ window.__ModuleLoader__.load({
           },
             targetId === '' ? h('option', { value: '' }, t('importTargetPlaceholder')) : null,
             targets.map((entry) => h('option', { key: String(entry.id), value: String(entry.id) }, entry.name || String(entry.id))),
-          ),
-          notAddable ? h('div', { key: 'not-addable', style: styles.hintBox }, t('importNotAddable')) : null,
-          targetsError
-            ? h('div', { key: 'more-error', style: styles.appendError },
-                h(ErrorNotice, { text: tr(t, 'loadMoreError', { error: targetsError }), onRetry: () => loadTargets(true, targetsCursor), t }),
-              )
-            : null,
-          !targetsError && !targetsEnd
-            ? h('button', {
-                key: 'more',
-                type: 'button',
-                style: { ...btn(styles.smallButton, targetsMore), marginTop: 8 },
-                disabled: targetsMore,
-                onClick: () => loadTargets(true, targetsCursor),
-              }, targetsMore ? t('loadingMore') : t('importTargetMore'))
-            : null,
-        ];
-      }
+          );
 
       return h(Modal, { title: t('importTitle'), onClose, busy, t, width: 580 },
         h('form', { onSubmit: handleSubmit, noValidate: true, style: styles.form },
           h('div', { style: styles.importTargetBlock },
             h('label', { htmlFor: 'dsh-ima-import-target', style: styles.fieldLabel }, t('importTargetLabel')),
-            Array.isArray(targetControl)
-              ? h('div', { style: styles.importTargetList }, targetControl)
-              : targetControl,
+            targetControl,
           ),
           h('div', { style: styles.noteBox },
             h(Icon, { name: 'info', size: 15, style: { color: 'var(--dsw-alias-label-tertiary)', marginTop: 2 } }),
@@ -3688,7 +3702,7 @@ window.__ModuleLoader__.load({
           error ? h('div', { role: 'alert', style: styles.errorBox }, error) : null,
           h('div', { style: styles.formActions },
             h('button', { type: 'button', style: btn(styles.secondaryButton, busy), disabled: busy, onClick: onClose }, t('importCancel')),
-            h('button', { type: 'submit', style: btn(styles.primaryButton, busy), disabled: busy }, busy ? t('importSubmitting') : t('importSubmit')),
+            h('button', { type: 'submit', style: btn(styles.primaryButton, busy || targets.length === 0), disabled: busy || targets.length === 0 }, busy ? t('importSubmitting') : t('importSubmit')),
           ),
         ),
       );
@@ -3710,18 +3724,20 @@ window.__ModuleLoader__.load({
       useLocaleSnapshot(ctx);
       const alive = useRef(true);
       const statusSeq = useRef(0);
-      const kbSeq = useRef(0);
-      const itemSeq = useRef(0);
+      const knowledgeSeq = useRef(0);
+      const kbSearchSeq = useRef(0);
+      const docSearchSeq = useRef(0);
       const searchSeq = useRef(0);
       const readerSeq = useRef(0);
       const bannerSeq = useRef(0);
       const bannerTimer = useRef(null);
       const indexSeq = useRef(0);
       const prevRunningRef = useRef(false);
-      const importTimersRef = useRef([]);
+      const refreshTimersRef = useRef([]);
       const syncBusyRef = useRef(false);
       const finishSyncRef = useRef(null);
       const modeTouchedRef = useRef(false);
+      const pollCountRef = useRef(0);
 
       const [status, setStatus] = useState(null);
       const [statusLoading, setStatusLoading] = useState(true);
@@ -3729,28 +3745,36 @@ window.__ModuleLoader__.load({
       const [index, setIndex] = useState(null);
       const [indexLoading, setIndexLoading] = useState(true);
       const [indexError, setIndexError] = useState(null);
+      const [knowledge, setKnowledge] = useState(null);
+      const [knowledgeLoading, setKnowledgeLoading] = useState(false);
+      const [knowledgeError, setKnowledgeError] = useState(null);
+      const [selectedKbId, setSelectedKbId] = useState(null);
       const [searchMode, setSearchMode] = useState('title');
       const [syncBusy, setSyncBusy] = useState(false);
       const [rebuildConfirm, setRebuildConfirm] = useState(false);
 
+      const [kbPanelOpen, setKbPanelOpen] = useState(false);
       const [kbInput, setKbInput] = useState('');
       const [kbQuery, setKbQuery] = useState('');
-      const [kbItems, setKbItems] = useState([]);
+      const [kbResults, setKbResults] = useState([]);
       const [kbEnd, setKbEnd] = useState(true);
       const [kbCursor, setKbCursor] = useState('');
       const [kbLoading, setKbLoading] = useState(false);
       const [kbMore, setKbMore] = useState(false);
       const [kbError, setKbError] = useState(null);
+      const [addingKb, setAddingKb] = useState(null);
 
-      const [selectedKb, setSelectedKb] = useState(null);
-      const [items, setItems] = useState([]);
-      const [itemsEnd, setItemsEnd] = useState(true);
-      const [itemsCursor, setItemsCursor] = useState('');
-      const [itemsLoading, setItemsLoading] = useState(false);
-      const [itemsMore, setItemsMore] = useState(false);
-      const [itemsError, setItemsError] = useState(null);
-      const [path, setPath] = useState([]);
-      const [folderId, setFolderId] = useState(null);
+      const [docPanelOpen, setDocPanelOpen] = useState(false);
+      const [docInput, setDocInput] = useState('');
+      const [docQuery, setDocQuery] = useState('');
+      const [docResults, setDocResults] = useState([]);
+      const [docEnd, setDocEnd] = useState(true);
+      const [docCursor, setDocCursor] = useState('');
+      const [docLoading, setDocLoading] = useState(false);
+      const [docMore, setDocMore] = useState(false);
+      const [docError, setDocError] = useState(null);
+      const [addingDocId, setAddingDocId] = useState(null);
+      const [addingAllDocs, setAddingAllDocs] = useState(false);
 
       const [titleInput, setTitleInput] = useState('');
       const [search, setSearch] = useState(null);
@@ -3761,18 +3785,32 @@ window.__ModuleLoader__.load({
       const [importOpen, setImportOpen] = useState(false);
       const [uploadOpen, setUploadOpen] = useState(false);
       const [refreshing, setRefreshing] = useState(false);
+      const [removeTarget, setRemoveTarget] = useState(null);
+      const [removing, setRemoving] = useState(false);
+      const [removeError, setRemoveError] = useState(null);
+
+      const knowledgeBases = knowledge && Array.isArray(knowledge.knowledgeBases) ? knowledge.knowledgeBases : [];
+      const allDocuments = knowledge && Array.isArray(knowledge.documents) ? knowledge.documents : [];
+      const selectedKb = selectedKbId == null
+        ? null
+        : knowledgeBases.find((kb) => kb && String(kb.id) === String(selectedKbId)) || null;
+      const selectedDocuments = selectedKb
+        ? allDocuments.filter((doc) => doc && String(doc.knowledgeBaseId) === String(selectedKb.id))
+        : [];
+      const addedDocIds = new Set(selectedDocuments.map((doc) => String(doc.mediaId)));
+      const docsByMedia = new Map(selectedDocuments.map((doc) => [String(doc.mediaId), doc]));
+      const overview = knowledge && knowledge.overview ? knowledge.overview : {};
+      const indexRunning = !!(index && index.running);
 
       useEffect(() => {
         alive.current = true;
         return () => {
           alive.current = false;
-          for (const timer of importTimersRef.current) clearTimeout(timer);
-          importTimersRef.current = [];
+          if (bannerTimer.current) clearTimeout(bannerTimer.current);
+          bannerTimer.current = null;
+          for (const timer of refreshTimersRef.current) clearTimeout(timer);
+          refreshTimersRef.current = [];
         };
-      }, []);
-
-      useEffect(() => () => {
-        if (bannerTimer.current) clearTimeout(bannerTimer.current);
       }, []);
 
       const showBanner = useCallback((kind, text) => {
@@ -3782,12 +3820,14 @@ window.__ModuleLoader__.load({
         bannerTimer.current = null;
         if (kind !== 'error') {
           bannerTimer.current = setTimeout(() => {
+            bannerTimer.current = null;
             if (alive.current) setBanner((prev) => (prev && prev.id === id ? null : prev));
           }, 4000);
         }
       }, []);
 
       const clearBanner = useCallback(() => {
+        bannerSeq.current += 1;
         if (bannerTimer.current) {
           clearTimeout(bannerTimer.current);
           bannerTimer.current = null;
@@ -3845,7 +3885,7 @@ window.__ModuleLoader__.load({
           setIndexLoading(false);
           if (wasRunning && !idx.running) {
             const finish = finishSyncRef.current;
-            if (finish) finish(idx).catch(() => {});
+            if (finish) Promise.resolve(finish(idx)).catch(() => {});
           }
           return idx;
         } catch (err) {
@@ -3858,6 +3898,103 @@ window.__ModuleLoader__.load({
         }
       }, [t]);
 
+      const loadKnowledge = useCallback(async (silent) => {
+        const id = ++knowledgeSeq.current;
+        if (!silent) {
+          setKnowledgeLoading(true);
+          setKnowledgeError(null);
+        }
+        try {
+          const data = await post('knowledgeState');
+          if (!alive.current || id !== knowledgeSeq.current) return null;
+          if (!data || !Array.isArray(data.knowledgeBases)) {
+            if (!silent) {
+              setKnowledgeError(t('requestFailed'));
+              setKnowledgeLoading(false);
+            }
+            return null;
+          }
+          setKnowledge(data);
+          setKnowledgeError(null);
+          setKnowledgeLoading(false);
+          return data;
+        } catch (err) {
+          if (!alive.current || id !== knowledgeSeq.current) return null;
+          if (!silent) setKnowledgeError(errorText(err, t));
+          setKnowledgeLoading(false);
+          return null;
+        }
+      }, [t]);
+
+      const clearKbSearch = () => {
+        kbSearchSeq.current += 1;
+        setKbInput('');
+        setKbQuery('');
+        setKbResults([]);
+        setKbEnd(true);
+        setKbCursor('');
+        setKbLoading(false);
+        setKbMore(false);
+        setKbError(null);
+      };
+      const resetKbAdd = () => {
+        clearKbSearch();
+        setKbPanelOpen(false);
+        setAddingKb(null);
+      };
+      const clearDocSearch = () => {
+        docSearchSeq.current += 1;
+        setDocInput('');
+        setDocQuery('');
+        setDocResults([]);
+        setDocEnd(true);
+        setDocCursor('');
+        setDocLoading(false);
+        setDocMore(false);
+        setDocError(null);
+      };
+      const resetDocAdd = () => {
+        clearDocSearch();
+        setDocPanelOpen(false);
+        setAddingDocId(null);
+        setAddingAllDocs(false);
+      };
+      const resetKnowledgeScene = () => {
+        knowledgeSeq.current += 1;
+        searchSeq.current += 1;
+        readerSeq.current += 1;
+        setSelectedKbId(null);
+        setSearch(null);
+        setTitleInput('');
+        setReader(null);
+        setRebuildConfirm(false);
+        setKnowledge(null);
+        setKnowledgeError(null);
+        setKnowledgeLoading(false);
+        setKnowledgeError(null);
+        resetKbAdd();
+        resetDocAdd();
+        setRemoveTarget(null);
+        setRemoveError(null);
+        setRemoving(false);
+        setUploadOpen(false);
+        setImportOpen(false);
+      };
+
+      const scheduleRefresh = useCallback(() => {
+        for (const timer of refreshTimersRef.current) clearTimeout(timer);
+        refreshTimersRef.current = [];
+        if (!alive.current) return;
+        for (const delay of [1200, 3600]) {
+          const timer = setTimeout(() => {
+            if (!alive.current) return;
+            loadIndexStatus(true);
+            loadKnowledge(true);
+          }, delay);
+          refreshTimersRef.current.push(timer);
+        }
+      }, [loadIndexStatus, loadKnowledge]);
+
       const applyIndexSnapshot = useCallback((idx, meta) => {
         if (!idx) return;
         indexSeq.current += 1;
@@ -3869,11 +4006,11 @@ window.__ModuleLoader__.load({
         setIndexLoading(false);
         if (wasRunning && !idx.running) {
           const finish = finishSyncRef.current;
-          if (finish) finish(idx).catch(() => {});
+          if (finish) Promise.resolve(finish(idx)).catch(() => {});
         }
       }, []);
 
-      const startSync = useCallback(async (mode, rebuild, knowledgeBaseIds) => {
+      const startSync = async (mode, rebuild, knowledgeBaseIds) => {
         if (syncBusyRef.current) return;
         if (index && index.available === false) return;
         syncBusyRef.current = true;
@@ -3911,193 +4048,18 @@ window.__ModuleLoader__.load({
           syncBusyRef.current = false;
           if (alive.current) setSyncBusy(false);
         }
-      }, [index, showBanner, t, loadIndexStatus]);
+      };
 
-      const indexRunning = !!(index && index.running);
-
-      useEffect(() => {
-        if (!indexRunning) return undefined;
-        const timer = setInterval(() => {
-          loadIndexStatus(true);
-        }, SYNC_POLL_MS);
-        return () => clearInterval(timer);
-      }, [indexRunning, loadIndexStatus]);
-
-      useEffect(() => {
-        if (!index || modeTouchedRef.current || search || reader || titleInput.trim() !== '') return;
-        const next = defaultSearchMode(index);
-        if (next !== searchMode) setSearchMode(next);
-      }, [index, search, reader, titleInput, searchMode]);
-
-      useEffect(() => {
-        if (!index || searchMode !== 'semantic' || embeddingReady(index)) return;
-        searchSeq.current += 1;
-        readerSeq.current += 1;
-        setSearch(null);
-        setReader(null);
-        setTitleInput('');
-        setSearchMode(defaultSearchMode(index));
-      }, [index, searchMode]);
-
-      const loadKbs = useCallback(async (query, append, cursor) => {
-        const id = ++kbSeq.current;
-        const applied = query || '';
-        if (append) {
-          setKbMore(true);
-          setKbError(null);
-        } else {
-          setKbLoading(true);
-          setKbError(null);
-          setKbItems([]);
-          setKbEnd(true);
-          setKbCursor('');
-          setKbQuery(applied);
-        }
-        try {
-          const params = { query: applied, limit: KB_PAGE_SIZE };
-          if (append && cursor) params.cursor = cursor;
-          const data = await post('listKnowledgeBases', params);
-          if (!alive.current || id !== kbSeq.current) return;
-          const list = Array.isArray(data.items) ? data.items : [];
-          setKbItems((prev) => mergeUnique(prev, list, append));
-          setKbEnd(data.isEnd !== false);
-          setKbCursor(typeof data.nextCursor === 'string' ? data.nextCursor : '');
-          setKbError(null);
-        } catch (err) {
-          if (!alive.current || id !== kbSeq.current) return;
-          setKbError(errorText(err, t));
-        } finally {
-          if (alive.current && id === kbSeq.current) {
-            setKbLoading(false);
-            setKbMore(false);
-          }
-        }
-      }, [t]);
-
-      const loadItems = useCallback(async (kbId, targetFolderId, append, cursor) => {
-        const id = ++itemSeq.current;
-        if (append) {
-          setItemsMore(true);
-          setItemsError(null);
-        } else {
-          setItemsLoading(true);
-          setItemsError(null);
-          setItems([]);
-          setItemsEnd(true);
-          setItemsCursor('');
-        }
-        try {
-          const params = { knowledgeBaseId: kbId, limit: ITEM_PAGE_SIZE };
-          if (targetFolderId) params.folderId = targetFolderId;
-          if (append && cursor) params.cursor = cursor;
-          const data = await post('listKnowledge', params);
-          if (!alive.current || id !== itemSeq.current) return;
-          const list = Array.isArray(data.items) ? data.items : [];
-          setItems((prev) => mergeUnique(prev, list, append));
-          setItemsEnd(data.isEnd !== false);
-          setItemsCursor(typeof data.nextCursor === 'string' ? data.nextCursor : '');
-          setItemsError(null);
-          if (Array.isArray(data.path) && data.path.length > 0) {
-            setPath(data.path.map((entry) => ({
-              id: entry && entry.id != null ? entry.id : '',
-              name: (entry && (entry.name || entry.id)) || '',
-            })));
-          }
-        } catch (err) {
-          if (!alive.current || id !== itemSeq.current) return;
-          setItemsError(errorText(err, t));
-        } finally {
-          if (alive.current && id === itemSeq.current) {
-            setItemsLoading(false);
-            setItemsMore(false);
-          }
-        }
-      }, [t]);
-
-      const performSearch = useCallback(async (kbId, query, append, cursor, mode) => {
-        const q = String(query || '').trim();
-        if (!kbId || !q) return;
-        const kind = mode === 'content' || mode === 'semantic' ? mode : 'title';
-        const id = ++searchSeq.current;
-        if (kind !== 'title') {
-          if (append) return;
-          setSearch({
-            query: q, mode: kind, items: [], isEnd: true, nextCursor: '',
-            loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
-          });
-          try {
-            const params = {
-              knowledgeBaseId: kbId,
-              query: q,
-              limit: CONTENT_SEARCH_LIMIT,
-              mode: kind === 'semantic' ? 'hybrid' : 'local',
-            };
-            const data = await post('searchContent', params);
-            if (!alive.current || id !== searchSeq.current) return;
-            const rawList = data && Array.isArray(data.items) ? data.items : [];
-            const list = rawList.map(normalizeContentItem).filter(Boolean);
-            const degradedReason = data && typeof data.degraded === 'string' ? data.degraded.trim() : '';
-            setSearch({
-              query: q,
-              mode: kind,
-              items: list,
-              isEnd: true,
-              nextCursor: '',
-              loading: false,
-              loadingMore: false,
-              error: null,
-              degraded: !!(data && (data.degraded === true || degradedReason)),
-              degradedReason,
-              hint: data && typeof data.hint === 'string' ? data.hint : '',
-              total: data && typeof data.total === 'number' && isFinite(data.total) ? data.total : list.length,
-            });
-          } catch (err) {
-            if (!alive.current || id !== searchSeq.current) return;
-            setSearch((prev) => (prev ? { ...prev, loading: false, loadingMore: false, error: errorText(err, t) } : prev));
-          }
-          return;
-        }
-        if (append) {
-          setSearch((prev) => (prev ? { ...prev, loadingMore: true, error: null } : prev));
-        } else {
-          setSearch({
-            query: q, mode: 'title', items: [], isEnd: true, nextCursor: '',
-            loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
-          });
-        }
-        try {
-          const params = { knowledgeBaseId: kbId, query: q };
-          if (append && cursor) params.cursor = cursor;
-          const data = await post('searchKnowledge', params);
-          if (!alive.current || id !== searchSeq.current) return;
-          const list = Array.isArray(data.items) ? data.items : [];
-          setSearch((prev) => {
-            const base = prev || {
-              query: q, mode: 'title', items: [], isEnd: true, nextCursor: '',
-              loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
-            };
-            return {
-              ...base,
-              query: q,
-              mode: 'title',
-              items: mergeUnique(append ? base.items : [], list, append),
-              isEnd: data.isEnd !== false,
-              nextCursor: typeof data.nextCursor === 'string' ? data.nextCursor : '',
-              loading: false,
-              loadingMore: false,
-              error: null,
-            };
-          });
-        } catch (err) {
-          if (!alive.current || id !== searchSeq.current) return;
-          setSearch((prev) => (prev ? { ...prev, loading: false, loadingMore: false, error: errorText(err, t) } : prev));
-        }
-      }, [t]);
+      const openConfig = () => setConfigOpen(true);
+      const closeConfig = () => setConfigOpen(false);
+      const openImport = () => {
+        if (selectedKb) setImportOpen(true);
+      };
+      const closeImport = () => setImportOpen(false);
 
       const openReader = useCallback(async (item) => {
         if (!item || item.id == null) return;
         const id = ++readerSeq.current;
-        setBanner(null);
         setReader({ item, loading: true, error: null, data: null });
         try {
           const data = await post('readMedia', { mediaId: item.id });
@@ -4133,17 +4095,231 @@ window.__ModuleLoader__.load({
         setSearchMode(mode);
       }, [searchMode, index]);
 
-      const startSearch = useCallback((rawQuery) => {
+      const performSearch = async (rawQuery, requestedMode) => {
         const q = String(rawQuery || '').trim();
         if (!selectedKb || !q) return;
-        readerSeq.current += 1;
-        setReader(null);
-        setBanner(null);
-        const mode = searchMode === 'semantic' && !embeddingReady(index) ? defaultSearchMode(index) : searchMode;
-        performSearch(selectedKb.id, q, false, '', mode);
-      }, [selectedKb, performSearch, searchMode, index]);
+        const kind = requestedMode === 'content' || requestedMode === 'semantic' ? requestedMode : 'title';
+        const id = ++searchSeq.current;
+        if (kind === 'title') {
+          setSearch({
+            query: q, mode: 'title', items: [], isEnd: true, nextCursor: '',
+            loading: false, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+          });
+          return;
+        }
+        const addedNow = new Set(selectedDocuments.map((doc) => String(doc.mediaId)));
+        setSearch({
+          query: q, mode: kind, items: [], isEnd: true, nextCursor: '',
+          loading: true, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+        });
+        try {
+          const data = await post('searchContent', {
+            knowledgeBaseId: selectedKb.id,
+            query: q,
+            limit: CONTENT_SEARCH_LIMIT,
+            mode: kind === 'semantic' ? 'hybrid' : 'local',
+          });
+          if (!alive.current || id !== searchSeq.current) return;
+          const rawList = data && Array.isArray(data.items) ? data.items : [];
+          const list = rawList.map(normalizeContentItem).filter((item) => item && addedNow.has(String(item.mediaId)));
+          const degradedReason = data && typeof data.degraded === 'string' ? data.degraded.trim() : '';
+          setSearch({
+            query: q,
+            mode: kind,
+            items: list,
+            isEnd: true,
+            nextCursor: '',
+            loading: false,
+            loadingMore: false,
+            error: null,
+            degraded: !!(data && (data.degraded === true || degradedReason)),
+            degradedReason,
+            hint: data && typeof data.hint === 'string' ? data.hint : '',
+            total: list.length,
+          });
+        } catch (err) {
+          if (!alive.current || id !== searchSeq.current) return;
+          setSearch((prev) => (prev ? { ...prev, loading: false, loadingMore: false, error: errorText(err, t) } : prev));
+        }
+      };
 
-      const openKb = useCallback((kb) => {
+      const startSearch = (rawQuery) => {
+        const q = String(rawQuery || '').trim();
+        if (!selectedKb || !q) return;
+        const mode = searchMode === 'semantic' && !embeddingReady(index) ? defaultSearchMode(index) : searchMode;
+        performSearch(q, mode);
+      };
+
+      const clearTitleSearch = () => {
+        if (search) exitSearch();
+        else setTitleInput('');
+      };
+
+      const loadKbResults = async (query, append, cursor) => {
+        const q = String(query || '').trim();
+        if (!q) return;
+        const id = ++kbSearchSeq.current;
+        if (append) {
+          setKbMore(true);
+          setKbError(null);
+        } else {
+          setKbLoading(true);
+          setKbError(null);
+          setKbResults([]);
+          setKbEnd(true);
+          setKbCursor('');
+          setKbQuery(q);
+        }
+        try {
+          const params = { query: q, limit: KB_PAGE_SIZE };
+          if (append && cursor) params.cursor = cursor;
+          const data = await post('listKnowledgeBases', params);
+          if (!alive.current || id !== kbSearchSeq.current) return;
+          const list = Array.isArray(data.items) ? data.items : [];
+          setKbResults((prev) => mergeUnique(prev, list, append));
+          setKbEnd(data.isEnd !== false);
+          setKbCursor(typeof data.nextCursor === 'string' ? data.nextCursor : '');
+          setKbError(null);
+        } catch (err) {
+          if (!alive.current || id !== kbSearchSeq.current) return;
+          setKbError(errorText(err, t));
+        } finally {
+          if (alive.current && id === kbSearchSeq.current) {
+            setKbLoading(false);
+            setKbMore(false);
+          }
+        }
+      };
+
+      const submitKbSearch = () => {
+        const q = kbInput.trim();
+        if (!q) {
+          setKbError(t('kbAddNeedQuery'));
+          return;
+        }
+        loadKbResults(q, false, '');
+      };
+
+      const loadDocResults = async (query, append, cursor) => {
+        const q = String(query || '').trim();
+        if (!selectedKb || !q) return;
+        const id = ++docSearchSeq.current;
+        if (append) {
+          setDocMore(true);
+          setDocError(null);
+        } else {
+          setDocLoading(true);
+          setDocError(null);
+          setDocResults([]);
+          setDocEnd(true);
+          setDocCursor('');
+          setDocQuery(q);
+        }
+        try {
+          const params = { knowledgeBaseId: selectedKb.id, query: q };
+          if (append && cursor) params.cursor = cursor;
+          const data = await post('searchKnowledge', params);
+          if (!alive.current || id !== docSearchSeq.current) return;
+          const list = Array.isArray(data.items) ? data.items : [];
+          setDocResults((prev) => mergeUnique(prev, list, append));
+          setDocEnd(data.isEnd !== false);
+          setDocCursor(typeof data.nextCursor === 'string' ? data.nextCursor : '');
+          setDocError(null);
+        } catch (err) {
+          if (!alive.current || id !== docSearchSeq.current) return;
+          setDocError(errorText(err, t));
+        } finally {
+          if (alive.current && id === docSearchSeq.current) {
+            setDocLoading(false);
+            setDocMore(false);
+          }
+        }
+      };
+
+      const submitDocSearch = () => {
+        const q = docInput.trim();
+        if (!q) {
+          setDocError(t('docAddNeedQuery'));
+          return;
+        }
+        loadDocResults(q, false, '');
+      };
+
+      const addKnowledgeBase = async (item) => {
+        if (!item || item.id == null) return;
+        const id = String(item.id);
+        const name = item.name || id;
+        setAddingKb(id);
+        setKbError(null);
+        try {
+          await post('addKnowledgeBase', { knowledgeBaseId: item.id });
+          if (!alive.current) return;
+          resetKbAdd();
+          resetDocAdd();
+          searchSeq.current += 1;
+          readerSeq.current += 1;
+          setReader(null);
+          setSearch(null);
+          setTitleInput('');
+          setRebuildConfirm(false);
+          setSelectedKbId(id);
+          await loadKnowledge(false);
+          await loadIndexStatus(true);
+          if (!alive.current) return;
+          showBanner('success', tr(t, 'kbAddSuccess', { name }));
+        } catch (err) {
+          if (alive.current) setKbError(errorText(err, t));
+        } finally {
+          if (alive.current) setAddingKb(null);
+        }
+      };
+
+      const addKnowledgeDocument = async (item) => {
+        if (!selectedKb || !item || item.id == null || addingAllDocs) return;
+        const id = String(item.id);
+        const name = item.title || id;
+        setAddingDocId(id);
+        setDocError(null);
+        try {
+          await post('addKnowledgeDocument', { knowledgeBaseId: selectedKb.id, mediaId: item.id });
+          if (!alive.current) return;
+          resetDocAdd();
+          await loadKnowledge(false);
+          if (!alive.current) return;
+          showBanner('success', tr(t, 'docAddSuccess', { name }));
+          scheduleRefresh();
+        } catch (err) {
+          if (alive.current) setDocError(errorText(err, t));
+        } finally {
+          if (alive.current) setAddingDocId(null);
+        }
+      };
+
+      const addAllKnowledgeDocuments = async () => {
+        if (!selectedKb || addingAllDocs || addingDocId != null) return;
+        const kbName = selectedKb.name || selectedKb.id;
+        setAddingAllDocs(true);
+        setDocError(null);
+        try {
+          const data = await post('addAllKnowledgeDocuments', { knowledgeBaseId: selectedKb.id });
+          if (!alive.current) return;
+          clearDocSearch();
+          await loadKnowledge(false);
+          if (!alive.current) return;
+          showBanner('success', tr(t, 'docAddAllSuccess', {
+            name: kbName,
+            added: Number(data?.added) || 0,
+            total: Number(data?.total) || 0,
+          }));
+          scheduleRefresh();
+        } catch (err) {
+          if (alive.current) setDocError(errorText(err, t));
+        } finally {
+          if (alive.current) setAddingAllDocs(false);
+        }
+      };
+
+      const openKb = (kb) => {
         if (!kb || kb.id == null) return;
         setRebuildConfirm(false);
         if (selectedKb && String(selectedKb.id) === String(kb.id)) {
@@ -4163,173 +4339,159 @@ window.__ModuleLoader__.load({
         setSearch(null);
         setTitleInput('');
         setBanner(null);
-        setSelectedKb(kb);
-        setPath([{ id: kb.id, name: kb.name || kb.id || '' }]);
-        setFolderId(null);
-        loadItems(kb.id, null, false, '');
-      }, [selectedKb, search, reader, loadItems]);
-
-      const openFolder = useCallback((item) => {
-        if (!selectedKb || !item || item.id == null) return;
-        const rootCrumb = { id: selectedKb.id, name: selectedKb.name || selectedKb.id || '' };
-        const basePath = path.length > 0 ? path : [rootCrumb];
-        const nextPath = [...basePath, { id: item.id, name: item.title || item.id || '' }];
-        readerSeq.current += 1;
-        searchSeq.current += 1;
-        setReader(null);
-        setSearch(null);
-        setTitleInput('');
-        setBanner(null);
-        setPath(nextPath);
-        setFolderId(item.id);
-        loadItems(selectedKb.id, item.id, false, '');
-      }, [selectedKb, path, loadItems]);
-
-      const goCrumb = useCallback((index) => {
-        if (!selectedKb) return;
-        const rootCrumb = { id: selectedKb.id, name: selectedKb.name || selectedKb.id || '' };
-        const current = path.length > 0 ? path : [rootCrumb];
-        const safeIndex = Math.max(0, Math.min(index, current.length - 1));
-        let nextPath = current.slice(0, safeIndex + 1);
-        if (nextPath.length === 0) nextPath = [rootCrumb];
-        const targetFolder = safeIndex === 0 ? null : nextPath[safeIndex].id;
-        readerSeq.current += 1;
-        searchSeq.current += 1;
-        setReader(null);
-        setSearch(null);
-        setTitleInput('');
-        setBanner(null);
-        setPath(nextPath);
-        setFolderId(targetFolder || null);
-        loadItems(selectedKb.id, targetFolder || null, false, '');
-      }, [selectedKb, path, loadItems]);
-
-      const resetBrowsing = useCallback((clearQuery) => {
-        kbSeq.current += 1;
-        itemSeq.current += 1;
-        searchSeq.current += 1;
-        readerSeq.current += 1;
-        setSelectedKb(null);
-        setPath([]);
-        setFolderId(null);
-        setItems([]);
-        setItemsEnd(true);
-        setItemsCursor('');
-        setItemsLoading(false);
-        setItemsMore(false);
-        setItemsError(null);
-        setSearch(null);
-        setTitleInput('');
-        setReader(null);
+        setSelectedKbId(String(kb.id));
+        resetDocAdd();
+        resetKbAdd();
         setRebuildConfirm(false);
-        if (clearQuery) {
-          setKbInput('');
-          setKbQuery('');
-          setKbItems([]);
-          setKbEnd(true);
-          setKbCursor('');
-          setKbLoading(false);
-          setKbMore(false);
+      };
+
+      const expandKbAdd = () => {
+        if (kbPanelOpen) resetKbAdd();
+        else {
+          setKbPanelOpen(true);
           setKbError(null);
         }
-      }, []);
+      };
+      const expandDocAdd = () => {
+        if (docPanelOpen) resetDocAdd();
+        else {
+          setDocPanelOpen(true);
+          setDocError(null);
+        }
+      };
 
-      const handleStatusChange = useCallback((next) => {
+      const chooseRemoveKb = (kb) => {
+        if (!kb || kb.id == null) return;
+        setRemoveError(null);
+        setRemoveTarget({ kind: 'kb', kbId: kb.id, mediaId: null, name: kb.name || String(kb.id) });
+      };
+      const chooseRemoveDoc = (doc) => {
+        if (!doc || doc.mediaId == null) return;
+        setRemoveError(null);
+        setRemoveTarget({
+          kind: 'doc',
+          kbId: doc.knowledgeBaseId || (selectedKb && selectedKb.id),
+          mediaId: doc.mediaId,
+          name: doc.title || String(doc.mediaId),
+        });
+      };
+      const cancelRemove = () => {
+        if (removing) return;
+        setRemoveTarget(null);
+        setRemoveError(null);
+      };
+      const confirmRemove = async () => {
+        if (!removeTarget || removing) return;
+        const target = removeTarget;
+        setRemoving(true);
+        setRemoveError(null);
+        try {
+          if (target.kind === 'kb') {
+            await post('removeKnowledgeBase', { knowledgeBaseId: target.kbId });
+          } else {
+            await post('removeKnowledgeDocument', { knowledgeBaseId: target.kbId, mediaId: target.mediaId });
+          }
+          if (!alive.current) return;
+          if (target.kind === 'kb' && selectedKbId != null && String(selectedKbId) === String(target.kbId)) {
+            readerSeq.current += 1;
+            searchSeq.current += 1;
+            setReader(null);
+            setSearch(null);
+            setTitleInput('');
+            setSelectedKbId(null);
+            setRebuildConfirm(false);
+            resetDocAdd();
+          } else if (target.kind === 'doc') {
+            if (reader && reader.item && String(reader.item.id) === String(target.mediaId)) {
+              readerSeq.current += 1;
+              setReader(null);
+            }
+            searchSeq.current += 1;
+            setSearch(null);
+            setTitleInput('');
+          }
+          await loadKnowledge(false);
+          await loadIndexStatus(true);
+          if (!alive.current) return;
+          setRemoveTarget(null);
+          showBanner('success', tr(t, target.kind === 'kb' ? 'kbRemoveSuccess' : 'docRemoveSuccess', { name: target.name }));
+        } catch (err) {
+          if (alive.current) setRemoveError(errorText(err, t));
+        } finally {
+          if (alive.current) setRemoving(false);
+        }
+      };
+
+      const handleStatusChange = (next) => {
         if (!next) return;
         setStatus(next);
         setStatusError(null);
         setStatusLoading(false);
-        setBanner(null);
-        resetBrowsing(false);
+        clearBanner();
+        resetKnowledgeScene();
         if (next.configured) {
-          loadKbs(kbQuery, false, '');
+          loadIndexStatus(false);
+          loadKnowledge(false);
         } else {
-          kbSeq.current += 1;
-          setKbItems([]);
-          setKbEnd(true);
-          setKbCursor('');
-          setKbLoading(false);
-          setKbMore(false);
-          setKbError(null);
-          setKbInput('');
-          setKbQuery('');
+          indexSeq.current += 1;
+          prevRunningRef.current = false;
+          setIndex(null);
+          setIndexError(null);
+          setIndexLoading(false);
         }
-      }, [resetBrowsing, loadKbs, kbQuery]);
+      };
 
       const handleUploaded = (destination, scheduled) => {
         if (!alive.current) return;
-        const kb = destination[0];
-        const folder = destination.length > 1 ? destination[destination.length - 1].id : null;
+        setUploadOpen(false);
+        const target = destination && destination.length > 0 ? destination[0] : null;
+        const targetId = target && target.id != null ? String(target.id) : null;
         readerSeq.current += 1;
         searchSeq.current += 1;
         setReader(null);
         setSearch(null);
         setTitleInput('');
         setRebuildConfirm(false);
-        setSelectedKb(kbItems.find((item) => item.id === kb.id) || kb);
-        setPath(destination);
-        setFolderId(folder);
-        loadItems(kb.id, folder, false, '');
-        if (scheduled) {
-          for (const delay of [1200, 3600]) {
-            importTimersRef.current.push(setTimeout(() => {
-              if (alive.current) loadIndexStatus(true);
-            }, delay));
-          }
+        resetDocAdd();
+        setBanner(null);
+        if (targetId != null && knowledgeBases.some((kb) => kb && String(kb.id) === targetId)) {
+          setSelectedKbId(targetId);
         }
+        loadKnowledge(false).then(() => {
+          if (alive.current) loadIndexStatus(true);
+        });
+        if (scheduled) scheduleRefresh();
       };
 
-      const handleImported = useCallback((result) => {
+      const handleImported = (result) => {
+        if (!alive.current) return;
         const kbId = result && result.kbId;
         const count = result && typeof result.count === 'number' ? result.count : 0;
         setImportOpen(false);
-        showBanner('success', tr(t, count === 1 ? 'importSuccessOne' : 'importSuccess', { count }));
-        if (selectedKb && String(kbId) === String(selectedKb.id)) {
-          // Imported links land in the knowledge-base root, so show the root (even when importing
-          // from a folder or a search result view) to make the new items visible.
-          const rootCrumb = { id: selectedKb.id, name: selectedKb.name || selectedKb.id || '' };
+        const successText = tr(t, count === 1 ? 'importSuccessOne' : 'importSuccess', { count });
+        showBanner('success', successText + ' ' + t('importSuccessNeedAdd'));
+        const target = kbId == null ? null : knowledgeBases.find((kb) => kb && String(kb.id) === String(kbId));
+        if (target) {
           readerSeq.current += 1;
           searchSeq.current += 1;
           setReader(null);
           setSearch(null);
           setTitleInput('');
-          setPath([rootCrumb]);
-          setFolderId(null);
-          loadItems(selectedKb.id, null, false, '');
+          setRebuildConfirm(false);
+          setSelectedKbId(String(target.id));
+          resetDocAdd();
         }
-        if (index && index.syncEnabled === true && index.available !== false && !index.running) {
-          // The Host queues a quick sync after import (~0.5 s, or right after a running sync finishes).
-          // Poll for it so the index bar shows progress and the completion banner appears.
-          prevRunningRef.current = true;
-          for (const delay of [1200, 3600]) {
-            const timer = setTimeout(() => {
-              if (alive.current) loadIndexStatus(true);
-            }, delay);
-            importTimersRef.current.push(timer);
-          }
-        }
-      }, [selectedKb, showBanner, t, loadItems, index, loadIndexStatus]);
+        loadKnowledge(false);
+      };
 
-      const handleItemClick = useCallback((item) => {
-        if (!item) return;
-        if (item.type === 99) {
-          openFolder(item);
-          return;
-        }
-        if (item.type === 7 || item.type === 11 || item.type === 9) {
-          openReader(item);
-          return;
-        }
-        showBanner('info', t('unsupportedPreview'));
-      }, [openFolder, openReader, showBanner, t]);
-
-      const retryInitial = useCallback(async () => {
+      const retryInitial = async () => {
         const [data] = await Promise.all([loadStatus(false), loadIndexStatus(false)]);
         if (!alive.current || !data) return;
-        if (data.configured) await loadKbs(kbQuery, false, '');
-      }, [loadStatus, loadIndexStatus, loadKbs, kbQuery]);
+        if (data.configured) await loadKnowledge(false);
+        else resetKnowledgeScene();
+      };
 
-      const refreshCurrent = useCallback(async () => {
+      const refreshCurrent = async () => {
         if (refreshing) return;
         setRefreshing(true);
         setBanner(null);
@@ -4337,281 +4499,493 @@ window.__ModuleLoader__.load({
           const [next] = await Promise.all([loadStatus(true), loadIndexStatus(false)]);
           if (!alive.current || !next) return;
           if (!next.configured) {
-            resetBrowsing(true);
+            resetKnowledgeScene();
             return;
           }
-          if (!selectedKb) {
-            await loadKbs(kbQuery, false, '');
-          } else if (reader) {
+          const data = await loadKnowledge(false);
+          if (!alive.current) return;
+          const stillSelected = selectedKbId != null && data && Array.isArray(data.knowledgeBases)
+            && data.knowledgeBases.some((kb) => kb && String(kb.id) === String(selectedKbId));
+          if (!stillSelected) return;
+          if (reader) {
             await openReader(reader.item);
-          } else if (search) {
-            await performSearch(selectedKb.id, search.query, false, '', search.mode || 'title');
-          } else {
-            await loadItems(selectedKb.id, folderId, false, '');
+          } else if (search && search.query) {
+            const currentMode = search.mode || 'title';
+            const effectiveMode = currentMode === 'semantic' && !embeddingReady(index)
+              ? defaultSearchMode(index)
+              : currentMode;
+            if (effectiveMode !== searchMode) setSearchMode(effectiveMode);
+            await performSearch(search.query, effectiveMode);
           }
         } finally {
           if (alive.current) setRefreshing(false);
         }
-      }, [refreshing, loadStatus, loadIndexStatus, selectedKb, reader, search, folderId, kbQuery, loadKbs, openReader, performSearch, loadItems, resetBrowsing]);
-
-      useEffect(() => {
-        alive.current = true;
-        (async () => {
-          const [data] = await Promise.all([loadStatus(false), loadIndexStatus(false)]);
-          if (!alive.current || !data) return;
-          if (data.configured) await loadKbs('', false, '');
-        })();
-        return () => { alive.current = false; };
-      }, [loadStatus, loadIndexStatus, loadKbs]);
-
-      const submitKbSearch = useCallback(() => {
-        loadKbs(kbInput.trim(), false, '');
-      }, [kbInput, loadKbs]);
-
-      const clearKbSearch = useCallback(() => {
-        setKbInput('');
-        loadKbs('', false, '');
-      }, [loadKbs]);
-
-      const clearTitleSearch = useCallback(() => {
-        if (search) {
-          exitSearch();
-        } else {
-          setTitleInput('');
-        }
-      }, [search, exitSearch]);
+      };
 
       finishSyncRef.current = async (idx) => {
+        const counts = indexCounts(idx);
         const lastError = idx && idx.lastError ? String(idx.lastError) : '';
         const partial = /^同步完成，但有/.test(lastError);
         if (lastError && !partial) {
           showBanner('error', tr(t, 'syncFailedBanner', { error: localizeHostMessage(lastError, t) }));
         } else {
-          const counts = indexCounts(idx);
-          const partialMatch = lastError.match(/^同步完成，但有 (\d+) 个文档失败/);
+          const partialMatch = lastError.match(/^同步完成，但有\s*(\d+)\s*(?:篇已添加文章未完成本地同步|个文档失败)/);
           const failed = partialMatch ? Number(partialMatch[1]) : counts.errors;
           const key = counts.errors > 0 || partial ? 'syncCompleteBannerErrors' : 'syncCompleteBanner';
-          showBanner(partial || counts.errors > 0 ? 'warning' : 'success', tr(t, key, { indexed: counts.indexed, chunks: counts.chunks, errors: failed }));
+          showBanner(partial || counts.errors > 0 ? 'warning' : 'success',
+            tr(t, key, { indexed: counts.indexed, chunks: counts.chunks, errors: failed }));
         }
-        if (search && selectedKb && search.query) {
+        const data = await loadKnowledge(true);
+        if (!alive.current) return;
+        if (data && search && selectedKb && search.query) {
           const currentMode = search.mode || 'title';
-          const effectiveMode = currentMode === 'semantic' && !embeddingReady(idx) ? defaultSearchMode(idx) : currentMode;
+          const effectiveMode = currentMode === 'semantic' && !embeddingReady(idx)
+            ? defaultSearchMode(idx)
+            : currentMode;
           if (effectiveMode !== searchMode) setSearchMode(effectiveMode);
-          await performSearch(selectedKb.id, search.query, false, '', effectiveMode);
-        } else if (!selectedKb) {
-          await loadKbs(kbQuery, false, '');
-        } else if (!reader) {
-          await loadItems(selectedKb.id, folderId, false, '');
+          if (effectiveMode !== 'title') {
+            await performSearch(search.query, effectiveMode);
+          } else if (currentMode !== 'title') {
+            setSearch({
+              query: search.query, mode: 'title', items: [], isEnd: true, nextCursor: '',
+              loading: false, loadingMore: false, error: null, degraded: false, degradedReason: '', hint: '', total: 0,
+            });
+          }
         }
       };
 
-      const openConfig = useCallback(() => setConfigOpen(true), []);
-      const closeConfig = useCallback(() => setConfigOpen(false), []);
-      const openImport = useCallback(() => {
-        if (selectedKb) setImportOpen(true);
-      }, [selectedKb]);
-      const closeImport = useCallback(() => setImportOpen(false), []);
+      useEffect(() => {
+        (async () => {
+          const [data] = await Promise.all([loadStatus(false), loadIndexStatus(false)]);
+          if (!alive.current || !data) return;
+          if (data.configured) await loadKnowledge(false);
+          else resetKnowledgeScene();
+        })();
+      }, [loadStatus, loadIndexStatus, loadKnowledge]);
 
-      const renderItemRow = (item, index, withSnippet) => {
-        const type = item ? item.type : undefined;
-        const title = (item && (item.title || item.id)) || t('untitled');
-        const snippet = withSnippet && item && typeof item.snippet === 'string' ? item.snippet : '';
-        const hasSnippet = snippet.trim() !== '';
-        return h('button', {
-          key: item && item.id != null ? String(item.id) : 'row-' + index,
-          type: 'button',
-          style: { ...styles.itemRow, alignItems: hasSnippet ? 'flex-start' : 'center' },
-          onClick: () => handleItemClick(item),
-        },
-          h(Icon, { name: itemIconName(type), size: 18, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0, marginTop: hasSnippet ? 2 : 0 } }),
-          h('span', { style: styles.itemText },
-            h('span', { style: styles.itemTitle }, title),
-            hasSnippet ? h('span', { style: styles.itemSnippet }, snippet) : null,
+      useEffect(() => {
+        if (!indexRunning) return undefined;
+        pollCountRef.current = 0;
+        const timer = setInterval(() => {
+          loadIndexStatus(true);
+          pollCountRef.current += 1;
+          if (pollCountRef.current % 3 === 0) loadKnowledge(true);
+        }, SYNC_POLL_MS);
+        return () => clearInterval(timer);
+      }, [indexRunning, loadIndexStatus, loadKnowledge]);
+
+      useEffect(() => {
+        if (!selectedKb || !index || modeTouchedRef.current || search || reader || titleInput.trim() !== '') return;
+        const next = defaultSearchMode(index);
+        if (next !== searchMode) setSearchMode(next);
+      }, [index, selectedKb, search, reader, titleInput, searchMode]);
+
+      useEffect(() => {
+        if (!index || searchMode !== 'semantic' || embeddingReady(index)) return;
+        searchSeq.current += 1;
+        readerSeq.current += 1;
+        setSearch(null);
+        setReader(null);
+        setTitleInput('');
+        setSearchMode(defaultSearchMode(index));
+      }, [index, searchMode]);
+
+      const localStatusMeta = (statusValue) => {
+        switch (statusValue) {
+          case 'synced':
+            return { key: 'docSyncSynced', extra: styles.statusOk };
+          case 'pending':
+            return { key: 'docSyncPending', extra: styles.statusWarn };
+          case 'skipped':
+            return { key: 'docSyncSkipped', extra: null };
+          case 'error':
+            return { key: 'docSyncError', extra: styles.statusError };
+          case 'missing':
+            return { key: 'docSyncMissing', extra: styles.statusError };
+          default:
+            return { key: 'docSyncPending', extra: styles.statusWarn };
+        }
+      };
+      const vectorStatusMeta = (statusValue) => {
+        switch (statusValue) {
+          case 'complete':
+            return { key: 'docVectorComplete', extra: styles.statusOk };
+          case 'partial':
+            return { key: 'docVectorPartial', extra: styles.statusWarn };
+          case 'not-applicable':
+            return { key: 'docVectorNotApplicable', extra: null };
+          case 'none':
+          default:
+            return { key: 'docVectorNone', extra: null };
+        }
+      };
+      const renderDocStatusBadges = (doc) => {
+        const local = localStatusMeta(doc.localStatus);
+        const vector = vectorStatusMeta(doc.vectorStatus);
+        return h('div', { style: styles.badgeRow },
+          h('span', { style: { ...styles.statusBadge, ...(local.extra || {}) } }, t(local.key)),
+          h('span', { style: { ...styles.statusBadge, ...(vector.extra || {}) } },
+            tr(t, vector.key, { vectors: doc.vectors || 0, chunks: doc.chunks || 0 })),
+        );
+      };
+      const renderAddedDocRow = (doc, index, allowRemove, keyPrefix) => {
+        const type = doc ? doc.mediaType : undefined;
+        const title = (doc && (doc.title || doc.mediaId)) || t('untitled');
+        const mediaId = doc && doc.mediaId != null ? String(doc.mediaId) : '';
+        const local = localStatusMeta(doc && doc.localStatus);
+        const vector = vectorStatusMeta(doc && doc.vectorStatus);
+        const localText = t(local.key);
+        const vectorText = tr(t, vector.key, { vectors: (doc && doc.vectors) || 0, chunks: (doc && doc.chunks) || 0 });
+        return h('div', { key: (keyPrefix || 'doc') + '-' + mediaId + '-' + index, style: styles.rowWrap },
+          h('button', {
+            type: 'button',
+            style: { ...styles.itemRow, ...styles.rowMain, alignItems: 'flex-start' },
+            title: localText + ' · ' + vectorText,
+            onClick: () => openReader({ ...doc, id: doc.mediaId, type: doc.mediaType }),
+          },
+            h(Icon, { name: itemIconName(type), size: 18, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0, marginTop: 2 } }),
+            h('span', { style: styles.itemText },
+              h('span', { style: styles.itemTitle }, title),
+              h('div', { style: styles.badgeRow },
+                h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
+                renderDocStatusBadges(doc),
+              ),
+              doc && doc.error
+                ? h('span', { style: { ...styles.itemMeta, color: 'var(--dsw-alias-state-error-primary)' } }, localizeHostMessage(String(doc.error), t))
+                : null,
+              doc && doc.folderPath ? h('span', { style: styles.itemMeta }, doc.folderPath) : null,
+            ),
+            h(Icon, { name: 'chevron-right', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', flexShrink: 0, marginTop: 3 } }),
           ),
-          h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
-          h(Icon, { name: 'chevron-right', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', flexShrink: 0 } }),
+          allowRemove ? h('button', {
+            type: 'button',
+            style: styles.rowRemove,
+            title: t('docRemoveAction'),
+            'aria-label': tr(t, 'docRemoveAria', { name: title }),
+            onClick: () => chooseRemoveDoc(doc),
+          }, h(Icon, { name: 'close', size: 14 })) : null,
         );
       };
 
-      const renderContentRow = (item, index) => {
-        const title = (item && (item.title || item.id)) || t('untitled');
-        const type = item ? item.type : undefined;
-        const badge = matchedByBadge(item && item.matchedBy, t);
-        const snippet = item && typeof item.snippet === 'string' ? item.snippet.trim() : '';
-        const itemPath = item && typeof item.path === 'string' ? item.path.trim() : '';
-        return h('button', {
-          key: item && item.id != null ? String(item.id) : 'content-row-' + index,
-          type: 'button',
-          style: styles.resultRow,
-          title: tr(t, 'openResultAria', { title }),
-          onClick: () => handleItemClick(item),
-        },
-          h('span', { style: styles.resultHeader },
-            h(Icon, { name: itemIconName(type), size: 18, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0 } }),
-            h('span', { style: styles.resultTitle }, title),
-            badge ? h('span', { style: styles.matchBadge, 'aria-label': tr(t, 'matchedByLabel', { match: badge }) }, badge) : null,
-            h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
-          ),
-          snippet ? h('span', { style: styles.resultSnippet, title: t('snippetLabel') }, snippet) : null,
-          itemPath ? h('span', { style: styles.resultMeta },
-            h(Icon, { name: 'folder', size: 13, style: { flexShrink: 0 } }),
-            h('span', { style: styles.resultPath, title: tr(t, 'folderPathLabel', { path: itemPath }) }, itemPath),
-          ) : null,
-        );
-      };
-
-      const renderKbList = () => {
-        if (kbLoading) return h('div', { style: styles.loadingBox, role: 'status' }, t('loading'));
-        if (kbError && kbItems.length === 0) {
-          return h(ErrorNotice, { text: kbError, onRetry: () => loadKbs(kbQuery, false, ''), t });
+      const renderKbAddResults = () => {
+        if (kbLoading && kbResults.length === 0) {
+          return h('div', { style: styles.loadingBox, role: 'status' }, t('loading'));
         }
-        if (kbItems.length === 0) {
-          return h('div', { style: styles.emptyBox }, kbQuery ? t('kbEmptySearch') : t('kbEmptyAll'));
+        if (kbError && kbResults.length === 0) {
+          return h('div', { style: styles.appendError },
+            h(ErrorNotice, { text: kbError, onRetry: submitKbSearch, t }));
         }
-        const parts = [
-          h('div', { key: 'kb-list', style: styles.kbList }, kbItems.map((item, index) => {
-            const selected = !!(selectedKb && item && selectedKb.id === item.id);
-            const name = (item && (item.name || item.id)) || '';
-            const description = item && typeof item.description === 'string' ? item.description.trim() : '';
-            const count = item && typeof item.contentCount === 'number' && isFinite(item.contentCount) ? item.contentCount : null;
-            return h('button', {
-              key: item && item.id != null ? String(item.id) : 'kb-' + index,
-              type: 'button',
-              style: { ...styles.kbItem, ...(selected ? styles.kbItemSelected : {}) },
-              'aria-pressed': selected,
-              onClick: () => openKb(item),
-            },
-              h('span', { style: styles.kbName, title: name }, name),
-              description ? h('span', { style: styles.kbItemDesc }, description) : null,
-              count !== null ? h('span', { style: styles.kbCount }, formatCount(t, count, 'contentCountOne', 'contentCount')) : null,
-            );
-          })),
-        ];
+        if (kbQuery && !kbLoading && kbResults.length === 0) {
+          return h('div', { style: styles.emptyBox }, tr(t, 'kbAddNotFound', { query: kbQuery }));
+        }
+        if (kbResults.length === 0) return null;
+        const list = kbResults.map((item, i) => {
+          const id = item && item.id != null ? String(item.id) : 'kb-result-' + i;
+          const name = (item && (item.name || item.id)) || '';
+          const description = item && typeof item.description === 'string' ? item.description.trim() : '';
+          const tracked = knowledgeBases.some((kb) => kb && String(kb.id) === id);
+          const adding = addingKb === id;
+          const count = item && typeof item.contentCount === 'number' && isFinite(item.contentCount) ? item.contentCount : null;
+          return h('div', { key: id, style: styles.addResult },
+            h('div', { style: styles.addResultMain },
+              h('span', { style: styles.addResultTitle }, name),
+              description ? h('span', { style: styles.addResultDesc }, description) : null,
+              count !== null ? h('span', { style: styles.addResultDesc }, formatCount(t, count, 'contentCountOne', 'contentCount')) : null,
+            ),
+            tracked
+              ? h('span', { style: { ...styles.statusBadge, ...styles.statusOk } }, t('kbAddedBadge'))
+              : h('button', {
+                type: 'button',
+                style: btn(styles.smallButton, addingKb != null),
+                disabled: addingKb != null,
+                onClick: () => addKnowledgeBase(item),
+              }, adding ? t('addingText') : t('kbAddAction')),
+          );
+        });
+        const children = [h('div', { key: 'kb-result-list', style: styles.addResultList }, list)];
         if (kbError) {
-          parts.push(h('div', { key: 'kb-more-error', style: styles.appendError },
-            h(ErrorNotice, { text: tr(t, 'loadMoreError', { error: kbError }), onRetry: () => loadKbs(kbQuery, true, kbCursor), t }),
-          ));
+          children.push(h('div', { key: 'kb-more-error', style: styles.appendError },
+            h(ErrorNotice, {
+              text: kbError,
+              onRetry: () => loadKbResults(kbQuery, true, kbCursor),
+              t,
+            })));
         } else if (!kbEnd) {
-          parts.push(h('button', {
+          children.push(h('button', {
             key: 'kb-more',
             type: 'button',
             style: btn(styles.loadMoreButton, kbMore),
             disabled: kbMore,
-            onClick: () => loadKbs(kbQuery, true, kbCursor),
+            onClick: () => loadKbResults(kbQuery, true, kbCursor),
           }, kbMore ? t('loadingMore') : t('loadMore')));
         }
-        return parts;
+        return h(React.Fragment, null, children);
+      };
+
+      const renderKbAddPanel = () => h('div', { id: 'ima-kb-add-panel', style: styles.addPanel },
+        h('h3', { style: styles.addPanelTitle }, t('kbAddToggle')),
+        h('p', { style: styles.addPanelHint }, t('kbAddHint')),
+        h('div', { style: styles.kbSearchRow },
+          h('input', {
+            type: 'text',
+            value: kbInput,
+            placeholder: t('kbAddSearchPlaceholder'),
+            'aria-label': t('kbAddSearchLabel'),
+            enterKeyHint: 'search',
+            style: styles.kbSearchInput,
+            onChange: (event) => {
+              setKbInput(event.target.value);
+              setKbError(null);
+            },
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                submitKbSearch();
+              }
+            },
+          }),
+          kbInput !== ''
+            ? h('button', {
+              type: 'button', style: styles.clearButton, 'aria-label': t('clearSearch'), title: t('clearSearch'),
+              onClick: clearKbSearch,
+            }, h(Icon, { name: 'close', size: 14 }))
+            : null,
+          h('button', {
+            type: 'button',
+            style: btn({ ...styles.secondaryButton, padding: '8px 11px' }, kbLoading),
+            disabled: kbLoading,
+            onClick: submitKbSearch,
+          }, kbLoading ? t('searching') : t('search')),
+        ),
+        renderKbAddResults(),
+      );
+
+      const renderKbList = () => {
+        if (!knowledge && !knowledgeError) {
+          return h('div', { style: styles.loadingBox, role: 'status' }, t('loading'));
+        }
+        if (knowledgeError && knowledgeBases.length === 0) {
+          return h(ErrorNotice, { text: knowledgeError, onRetry: () => loadKnowledge(false), t });
+        }
+        if (knowledgeBases.length === 0) {
+          return h('div', { style: styles.emptyBox },
+            h('div', { style: styles.emptyTitle }, t('kbEmptyAdded')),
+            h('div', null, t('kbEmptyAddedHint')),
+          );
+        }
+        const rows = knowledgeBases.map((kb, i) => {
+          const id = kb && kb.id != null ? String(kb.id) : 'kb-' + i;
+          const selected = selectedKbId != null && String(selectedKbId) === id;
+          const name = (kb && (kb.name || kb.id)) || '';
+          const description = kb && typeof kb.description === 'string' ? kb.description.trim() : '';
+          const count = kb && typeof kb.contentCount === 'number' && isFinite(kb.contentCount) ? kb.contentCount : null;
+          return h('div', { key: id, style: styles.rowWrap },
+            h('button', {
+              type: 'button',
+              style: { ...styles.kbItem, ...styles.rowMain, ...(selected ? styles.kbItemSelected : {}) },
+              'aria-pressed': selected,
+              onClick: () => openKb(kb),
+            },
+              h('span', { style: styles.kbName }, name),
+              description ? h('span', { style: styles.kbItemDesc }, description) : null,
+              count !== null ? h('span', { style: styles.kbCount }, formatCount(t, count, 'contentCountOne', 'contentCount')) : null,
+            ),
+            h('button', {
+              type: 'button',
+              style: styles.rowRemove,
+              title: t('kbRemoveAction'),
+              'aria-label': tr(t, 'kbRemoveAria', { name }),
+              onClick: () => chooseRemoveKb(kb),
+            }, h(Icon, { name: 'close', size: 14 })),
+          );
+        });
+        return h(React.Fragment, null,
+          h('div', { style: styles.kbList }, rows),
+          knowledgeError
+            ? h('div', { style: styles.appendError },
+                h(ErrorNotice, { text: knowledgeError, onRetry: () => loadKnowledge(false), t }))
+            : null,
+        );
       };
 
       const renderKbColumn = () => h('aside', { style: styles.kbColumn, 'aria-label': t('kbColumnTitle') },
         h('div', { style: styles.kbCard },
-          h('div', { style: styles.kbCardHeading }, t('kbColumnTitle')),
-          h('div', { style: styles.kbSearchRow },
-            h('input', {
-              type: 'text',
-              value: kbInput,
-              placeholder: t('kbSearchPlaceholder'),
-              'aria-label': t('kbSearchLabel'),
-              enterKeyHint: 'search',
-              style: styles.kbSearchInput,
-              onChange: (event) => setKbInput(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  submitKbSearch();
-                }
-              },
-            }),
-            (kbInput !== '' || kbQuery !== '')
-              ? h('button', {
-                  type: 'button', style: styles.clearButton, 'aria-label': t('clearSearch'), title: t('clearSearch'), onClick: clearKbSearch,
-                }, h(Icon, { name: 'close', size: 14 }))
-              : null,
+          h('div', { style: { ...styles.sectionHeadingRow, flexWrap: 'wrap' } },
+            h('span', { style: { ...styles.kbCardHeading, margin: 0 } }, t('kbColumnTitle')),
             h('button', {
               type: 'button',
-              style: btn({ ...styles.secondaryButton, padding: '8px 11px' }, kbLoading),
-              disabled: kbLoading,
-              onClick: submitKbSearch,
-            }, kbLoading ? t('searching') : t('search')),
+              style: styles.smallButton,
+              'aria-expanded': kbPanelOpen,
+              'aria-controls': 'ima-kb-add-panel',
+              onClick: expandKbAdd,
+            }, t('kbAddToggle')),
           ),
+          kbPanelOpen ? renderKbAddPanel() : null,
           renderKbList(),
         ),
       );
 
-      const renderDirectory = () => {
-        const rootCrumb = { id: selectedKb.id, name: selectedKb.name || selectedKb.id || '' };
-        const crumbs = path.length > 0 ? path : [rootCrumb];
-        const parts = [
-          h('nav', { key: 'breadcrumb', style: styles.breadcrumb, 'aria-label': t('breadcrumbLabel') },
-            crumbs.map((crumb, index) => {
-              const last = index === crumbs.length - 1;
-              const label = (crumb && (crumb.name || crumb.id)) || '';
-              return h(React.Fragment, { key: 'crumb-' + index },
-                index > 0 ? h(Icon, { name: 'chevron-right', size: 13, style: { color: 'var(--dsw-alias-label-tertiary)', flexShrink: 0 } }) : null,
-                last
-                  ? h('span', { style: styles.crumbCurrent, 'aria-current': 'page' }, label)
-                  : h('button', { type: 'button', style: styles.crumbButton, onClick: () => goCrumb(index) }, label),
-              );
-            }),
-          ),
-        ];
-        if (itemsLoading) {
-          parts.push(h('div', { key: 'items-loading', style: styles.loadingBox, role: 'status' }, t('loading')));
-        } else if (itemsError && items.length === 0) {
-          parts.push(h(ErrorNotice, { key: 'items-error', text: itemsError, onRetry: () => loadItems(selectedKb.id, folderId, false, ''), t }));
-        } else if (items.length === 0) {
-          parts.push(h('div', { key: 'items-empty', style: styles.emptyBox }, t('folderEmpty')));
-        } else {
-          parts.push(h('div', { key: 'items-list', style: styles.itemList }, items.map((item, index) => renderItemRow(item, index, false))));
-          if (itemsError) {
-            parts.push(h('div', { key: 'items-more-error', style: styles.appendError },
-              h(ErrorNotice, { text: tr(t, 'loadMoreError', { error: itemsError }), onRetry: () => loadItems(selectedKb.id, folderId, true, itemsCursor), t }),
-            ));
-          } else if (!itemsEnd) {
-            parts.push(h('button', {
-              key: 'items-more',
-              type: 'button',
-              style: btn(styles.loadMoreButton, itemsMore),
-              disabled: itemsMore,
-              onClick: () => loadItems(selectedKb.id, folderId, true, itemsCursor),
-            }, itemsMore ? t('loadingMore') : t('loadMore')));
-          }
+      const renderDocAddResults = () => {
+        if (docLoading && docResults.length === 0) {
+          return h('div', { style: styles.loadingBox, role: 'status' }, t('loading'));
         }
-        return parts;
+        if (docError && docResults.length === 0) {
+          return h('div', { style: styles.appendError },
+            h(ErrorNotice, { text: docError, onRetry: submitDocSearch, t }));
+        }
+        if (docQuery && !docLoading && docResults.length === 0) {
+          return h('div', { style: styles.emptyBox }, tr(t, 'docAddNotFound', { query: docQuery }));
+        }
+        if (docResults.length === 0) return null;
+        const list = docResults.map((item, i) => {
+          const rawId = item && item.id != null ? String(item.id) : 'doc-result-' + i;
+          const candidateId = item && item.id != null ? String(item.id) : '';
+          const folder = (item && item.type === 99) || /^folder_/.test(candidateId);
+          const added = !folder && addedDocIds.has(candidateId);
+          const adding = addingDocId === candidateId;
+          const busy = addingDocId != null || addingAllDocs;
+          const title = (item && (item.title || item.id)) || t('untitled');
+          const snippet = item && typeof item.snippet === 'string' ? item.snippet.trim() : '';
+          return h('div', { key: rawId, style: styles.addResult },
+            h(Icon, { name: itemIconName(item && item.type), size: 15, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0 } }),
+            h('div', { style: styles.addResultMain },
+              h('span', { style: styles.addResultTitle }, title),
+              snippet ? h('span', { style: styles.addResultDesc }, snippet) : null,
+            ),
+            folder
+              ? h('span', { style: { ...styles.statusBadge, ...styles.statusWarn } }, t('folderNotAddable'))
+              : added
+                ? h('span', { style: { ...styles.statusBadge, ...styles.statusOk } }, t('docAddedBadge'))
+                : h('button', {
+                  type: 'button',
+                  style: btn(styles.smallButton, busy),
+                  disabled: busy,
+                  onClick: () => addKnowledgeDocument(item),
+                }, adding ? t('addingText') : t('docAddAction')),
+          );
+        });
+        const children = [h('div', { key: 'doc-result-list', style: styles.addResultList }, list)];
+        if (docError) {
+          children.push(h('div', { key: 'doc-more-error', style: styles.appendError },
+            h(ErrorNotice, { text: docError, onRetry: () => loadDocResults(docQuery, true, docCursor), t })));
+        } else if (!docEnd) {
+          children.push(h('button', {
+            key: 'doc-more',
+            type: 'button',
+            style: btn(styles.loadMoreButton, docMore),
+            disabled: docMore,
+            onClick: () => loadDocResults(docQuery, true, docCursor),
+          }, docMore ? t('loadingMore') : t('loadMore')));
+        }
+        return h(React.Fragment, null, children);
+      };
+
+      const renderDocAddPanel = () => h('div', { id: 'ima-doc-add-panel', style: styles.addPanel },
+        h('div', { style: { ...styles.sectionHeadingRow, flexWrap: 'wrap', marginBottom: 4 } },
+          h('h3', { style: { ...styles.addPanelTitle, margin: 0 } }, t('docAddToggle')),
+          h('button', {
+            type: 'button',
+            style: btn(styles.smallButton, addingAllDocs || docLoading || addingDocId != null),
+            disabled: addingAllDocs || docLoading || addingDocId != null,
+            onClick: addAllKnowledgeDocuments,
+          }, addingAllDocs ? t('docAddAllBusy') : t('docAddAllAction')),
+        ),
+        h('p', { style: styles.addPanelHint }, t('docAddHint')),
+        h('p', { style: styles.addPanelHint }, t('docAddAllHint')),
+        h('div', { style: styles.kbSearchRow },
+          h('input', {
+            type: 'text',
+            value: docInput,
+            placeholder: t('docAddSearchPlaceholder'),
+            'aria-label': t('docAddSearchLabel'),
+            enterKeyHint: 'search',
+            disabled: addingAllDocs,
+            style: styles.kbSearchInput,
+            onChange: (event) => {
+              setDocInput(event.target.value);
+              setDocError(null);
+            },
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                submitDocSearch();
+              }
+            },
+          }),
+          docInput !== ''
+            ? h('button', {
+              type: 'button', style: styles.clearButton, 'aria-label': t('clearSearch'), title: t('clearSearch'),
+              onClick: clearDocSearch,
+            }, h(Icon, { name: 'close', size: 14 }))
+            : null,
+          h('button', {
+            type: 'button',
+            style: btn({ ...styles.secondaryButton, padding: '8px 11px' }, docLoading || addingAllDocs),
+            disabled: docLoading || addingAllDocs,
+            onClick: submitDocSearch,
+          }, docLoading ? t('searching') : t('search')),
+        ),
+        renderDocAddResults(),
+      );
+
+      const renderAddedDocuments = () => {
+        if (!selectedKb) return null;
+        if (selectedDocuments.length === 0) {
+          return h('div', { style: styles.emptyBox },
+            h('div', { style: styles.emptyTitle }, t('docEmptyAdded')),
+            h('div', null, t('docEmptyAddedHint')),
+          );
+        }
+        return h('div', { style: styles.itemList },
+          selectedDocuments.map((doc, i) => renderAddedDocRow(doc, i, true, 'added-doc')));
       };
 
       const renderIndexBar = () => {
-        if (!index && indexLoading) {
-          return h('div', { key: 'index-bar', style: styles.indexBarWrap },
-            h('div', { style: styles.indexBar, role: 'status' }, t('indexLoading')),
-          );
-        }
         if (!index) {
-          return h('div', { key: 'index-bar', style: styles.indexBarWrap },
-            h('div', { style: styles.indexBar },
-              h('div', { style: { ...styles.indexBarMain, color: 'var(--dsw-alias-state-error-primary)' }, role: 'status' },
-                tr(t, 'indexStatusError', { error: indexError || t('requestFailed') }),
-              ),
-              h('div', { style: styles.indexActions },
-                h('button', { type: 'button', style: styles.smallButton, onClick: () => loadIndexStatus(false) },
-                  h(Icon, { name: 'refresh', size: 13 }), t('retry')),
-              ),
-            ),
-          );
+          if (indexError) {
+            return h('div', { style: styles.indexBarWrap },
+              h(ErrorNotice, { text: indexError, onRetry: () => loadIndexStatus(false), t }));
+          }
+          return h('div', { style: styles.indexBarWrap },
+            h('div', { style: styles.loadingBox, role: 'status' }, indexLoading ? t('loading') : t('requestFailed')));
         }
-        const counts = indexCounts(index);
         const available = index.available !== false;
         const running = !!index.running;
         const busy = running || syncBusy;
+        const totalTracked = Number(overview.total) || 0;
+        const selectedDocCount = selectedDocuments.length;
+        const counts = indexCounts(index);
         const lastSyncText = formatTimestamp(index.lastSyncAt, t);
-        const nextSyncText = formatNextTimestamp(index.nextSyncAt, t) || '';
+        const nextSyncText = formatNextTimestamp(index.nextSyncAt, t);
+        const summaryText = tr(t, 'trackedIndexSummary', {
+          synced: Number(overview.synced) || 0,
+          total: totalTracked,
+          vectorized: Number(overview.vectorized) || 0,
+          chunks: Number(overview.chunks) || 0,
+          lastSync: lastSyncText,
+        });
+        const issueParts = [];
+        if ((Number(overview.pending) || 0) > 0) issueParts.push(tr(t, 'trackedIndexPending', { count: overview.pending }));
+        if ((Number(overview.skipped) || 0) > 0) issueParts.push(tr(t, 'trackedIndexSkipped', { count: overview.skipped }));
+        if ((Number(overview.error) || 0) > 0) issueParts.push(tr(t, 'trackedIndexError', { count: overview.error }));
+        if ((Number(overview.missing) || 0) > 0) issueParts.push(tr(t, 'trackedIndexMissing', { count: overview.missing }));
+        const issueText = tr(t, 'trackedIndexIssues', {
+          pending: Number(overview.pending) || 0,
+          skipped: Number(overview.skipped) || 0,
+          error: Number(overview.error) || 0,
+          missing: Number(overview.missing) || 0,
+        });
+        const hasDocs = totalTracked > 0;
+        const actionsDisabled = !available || busy || !hasDocs;
+        const currentDisabled = actionsDisabled || selectedDocCount === 0;
         const mainLines = [];
         if (!available) {
-          mainLines.push(h('div', { key: 'unavailable', style: styles.indexErrorText, role: 'status' }, indexUnavailableText(index, t)));
+          mainLines.push(h('div', { key: 'unavailable', style: styles.indexErrorText }, indexUnavailableText(index, t)));
         } else {
-          mainLines.push(h('div', { key: 'summary', style: styles.indexSummary },
-            tr(t, 'indexSummary', { indexed: counts.indexed, skipped: counts.skipped, chunks: counts.chunks, lastSync: lastSyncText }),
-          ));
+          mainLines.push(h('div', { key: 'summary', style: styles.indexSummary }, summaryText));
+          if (totalTracked > 0 && issueParts.length > 0) {
+            mainLines.push(h('div', { key: 'issues', style: styles.indexNext, title: issueText }, issueParts.join(' · ')));
+          }
           if (nextSyncText !== '') {
             mainLines.push(h('div', { key: 'next', style: styles.indexNext }, tr(t, 'indexNextSync', { next: nextSyncText })));
           }
@@ -4629,30 +5003,24 @@ window.__ModuleLoader__.load({
           }
         }
         const parts = [
-          h('div', { key: 'index-bar-main', style: styles.indexBar },
+          h('div', { key: 'index-main', style: styles.indexBar },
             h('div', { style: styles.indexBarMain }, mainLines),
             h('div', { style: styles.indexActions, role: 'group', 'aria-label': t('indexTitle') },
-              selectedKb && h('button', {
-                type: 'button', style: btn(styles.smallButton, !available || busy), disabled: !available || busy,
+              selectedKb && selectedDocCount > 0 ? h('button', {
+                type: 'button', style: btn(styles.smallButton, currentDisabled), disabled: currentDisabled,
                 onClick: () => startSync('quick', false, [selectedKb.id]),
-              }, t('syncCurrent')),
+              }, t('syncCurrent')) : null,
               h('button', {
-                type: 'button',
-                style: btn(styles.smallButton, !available || busy),
-                disabled: !available || busy,
+                type: 'button', style: btn(styles.smallButton, actionsDisabled), disabled: actionsDisabled,
                 onClick: () => startSync('quick', false),
               }, t('syncNow')),
               h('button', {
-                type: 'button',
-                style: btn(styles.smallButton, !available || busy),
-                disabled: !available || busy,
+                type: 'button', style: btn(styles.smallButton, actionsDisabled), disabled: actionsDisabled,
                 title: t('syncDeepHelper'),
                 onClick: () => startSync('deep', false),
               }, t('syncDeep')),
               h('button', {
-                type: 'button',
-                style: btn(styles.smallButton, !available || busy),
-                disabled: !available || busy,
+                type: 'button', style: btn(styles.smallButton, actionsDisabled), disabled: actionsDisabled,
                 title: t('rebuildHelper'),
                 'aria-expanded': rebuildConfirm,
                 'aria-controls': 'index-rebuild-confirm',
@@ -4660,11 +5028,10 @@ window.__ModuleLoader__.load({
               }, t('syncRebuild')),
             ),
           ),
+          h('div', { key: 'index-scope', style: styles.indexNext }, t('trackedSyncScope')),
         ];
-        const scope = index.syncKnowledgeBaseIds ? tr(t, 'syncCount', { count: index.syncKnowledgeBaseIds.length }) : t('syncAll');
-        const confirmText = tr(t, 'rebuildConfirm', { scope });
-        parts.push(h('div', { key: 'index-helper', style: styles.indexNext }, t('syncScope'), ' · ', scope));
         if (rebuildConfirm) {
+          const confirmText = t('rebuildConfirmTracked');
           parts.push(h('div', {
             key: 'rebuild-confirm',
             id: 'index-rebuild-confirm',
@@ -4676,27 +5043,59 @@ window.__ModuleLoader__.load({
             h('div', { style: styles.confirmActions },
               h('button', {
                 type: 'button',
-                style: btn(styles.dangerButton, !available || busy),
-                disabled: !available || busy,
-                onClick: () => startSync('deep', true),
+                style: btn(styles.dangerButton, actionsDisabled),
+                disabled: actionsDisabled,
+                onClick: () => {
+                  setRebuildConfirm(false);
+                  startSync('deep', true);
+                },
               }, t('rebuildConfirmYes')),
               h('button', { type: 'button', style: styles.secondaryButton, onClick: () => setRebuildConfirm(false) }, t('cancel')),
             ),
           ));
         }
-        return h('div', { key: 'index-bar', style: styles.indexBarWrap }, parts);
+        return h('div', { style: styles.indexBarWrap }, parts);
+      };
+
+      const renderSearchResultRow = (item, i) => {
+        const type = item ? item.type : undefined;
+        const title = (item && (item.title || item.mediaId)) || t('untitled');
+        const snippet = item && typeof item.snippet === 'string' ? item.snippet : '';
+        const badge = matchedByBadge(item && item.matchedBy, t);
+        const doc = item && item.mediaId != null ? docsByMedia.get(String(item.mediaId)) : null;
+        return h('button', {
+          key: 'search-result-' + (item && item.mediaId != null ? item.mediaId : i) + '-' + i,
+          type: 'button',
+          style: styles.resultRow,
+          title: tr(t, 'openResultAria', { title }),
+          onClick: () => openReader(item),
+        },
+          h('span', { style: styles.resultHeader },
+            h(Icon, { name: itemIconName(type), size: 15, style: { color: 'var(--dsw-alias-label-secondary)', flexShrink: 0 } }),
+            h('span', { style: styles.resultTitle }, title),
+            badge ? h('span', { style: styles.matchBadge }, badge) : null,
+            h('span', { style: styles.itemBadge }, itemTypeLabel(type, t)),
+          ),
+          doc ? renderDocStatusBadges(doc) : null,
+          snippet ? h('span', { style: styles.resultSnippet }, snippet) : null,
+          item.path ? h('span', { style: styles.resultMeta }, item.path) : null,
+        );
       };
 
       const renderSearch = () => {
         const current = search;
         if (!current) return null;
         const mode = current.mode || 'title';
-        const rerun = () => performSearch(selectedKb.id, current.query, false, '', mode);
+        const q = String(current.query || '');
+        const titleItems = mode === 'title'
+          ? selectedDocuments.filter((doc) => String(doc.title || '').toLocaleLowerCase().includes(q.toLocaleLowerCase()))
+          : [];
+        const items = mode === 'title' ? titleItems : (Array.isArray(current.items) ? current.items : []);
         const parts = [
           h('div', { key: 'search-bar', style: styles.searchBar },
             h('span', { style: styles.searchResultLabel },
               h(Icon, { name: 'search', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)' } }),
-              tr(t, 'searchResultsFor', { query: current.query }),
+              tr(t, 'searchResultsFor', { query: q }),
             ),
             h('button', { type: 'button', style: styles.smallButton, onClick: exitSearch },
               h(Icon, { name: 'arrow-left', size: 13 }),
@@ -4704,7 +5103,7 @@ window.__ModuleLoader__.load({
             ),
           ),
         ];
-        if (mode !== 'title' && !current.loading && !current.error && current.items.length > 0) {
+        if (mode !== 'title' && !current.loading && !current.error && items.length > 0) {
           parts.push(h('div', { key: 'search-limit', style: styles.indexNext }, tr(t, 'searchLimitNote', { limit: CONTENT_SEARCH_LIMIT })));
         }
         if (mode !== 'title' && current.degraded) {
@@ -4714,62 +5113,57 @@ window.__ModuleLoader__.load({
             h('span', null, reason ? tr(t, 'degradedBanner', { reason }) : t('degradedNoReason')),
           ));
         }
-        if (current.loading) {
-          parts.push(h('div', { key: 'search-loading', style: styles.loadingBox, role: 'status' }, t('searching')));
-        } else if (current.error && current.items.length === 0) {
-          parts.push(h(ErrorNotice, { key: 'search-error', text: current.error, onRetry: rerun, t }));
-        } else if (current.items.length === 0) {
-          if (mode === 'title') {
+        if (mode === 'title') {
+          if (items.length === 0) {
             parts.push(h('div', { key: 'search-empty', style: styles.emptyBox },
               h('div', { style: styles.emptyTitle }, t('searchEmpty')),
               h('div', null, t('searchEmptyHint')),
             ));
           } else {
-            const hostHint = current.hint ? localizeHostMessage(current.hint, t) : '';
-            const emptyIndex = indexCounts(index).indexed === 0 || /^本地索引为空|^The local index is empty/.test(current.hint || '');
-            const canSync = !!index && index.available !== false && !index.running && !syncBusy;
-            parts.push(h('div', { key: 'search-empty', style: styles.emptyBox, role: 'status' },
-              h('div', { style: styles.emptyTitle }, emptyIndex ? t('searchEmptyContent') : t('searchEmptyNoMatch')),
-              h('div', null, hostHint || (emptyIndex ? t('searchEmptyContentHint') : t('searchEmptyNoMatchHint'))),
-              emptyIndex && canSync
-                ? h('div', { style: styles.emptyActions },
-                    h('button', { type: 'button', style: styles.secondaryButton, onClick: () => startSync('quick', false, [selectedKb.id]) },
-                      h(Icon, { name: 'refresh', size: 14 }), t('syncCurrent')),
-                  )
-                : null,
-            ));
+            parts.push(h('div', { key: 'title-results', style: styles.itemList },
+              items.map((doc, i) => renderAddedDocRow(doc, i, true, 'title-search'))));
           }
-        } else {
-          if (mode !== 'title' && current.hint) {
-            parts.push(h('div', { key: 'search-hint', style: styles.warnBox, role: 'status' },
-              h(Icon, { name: 'info', size: 15, style: { marginTop: 2, flexShrink: 0 } }),
-              h('span', null, localizeHostMessage(current.hint, t)),
-            ));
-          }
-          parts.push(h('div', { key: 'search-list', style: styles.itemList },
-            current.items.map((item, rowIndex) => (mode === 'title' ? renderItemRow(item, rowIndex, true) : renderContentRow(item, rowIndex))),
+          return h(React.Fragment, null, parts);
+        }
+        if (current.loading) {
+          parts.push(h('div', { key: 'search-loading', style: styles.loadingBox, role: 'status' }, t('searching')));
+        } else if (current.error && items.length === 0) {
+          parts.push(h(ErrorNotice, {
+            key: 'search-error',
+            text: current.error,
+            onRetry: () => performSearch(q, mode),
+            t,
+          }));
+        } else if (items.length === 0) {
+          const hostHint = current.hint ? localizeHostMessage(current.hint, t) : '';
+          const emptyIndex = indexCounts(index).indexed === 0 || /^本地索引为空|^The local index is empty/.test(current.hint || '');
+          const canSync = !!index && index.available !== false && !index.running && !syncBusy && selectedKb;
+          parts.push(h('div', { key: 'search-empty', style: styles.emptyBox, role: 'status' },
+            h('div', { style: styles.emptyTitle }, emptyIndex ? t('searchEmptyContent') : t('searchEmptyNoMatch')),
+            h('div', null, hostHint || (emptyIndex ? t('searchEmptyContentHint') : t('searchEmptyNoMatchHint'))),
+            emptyIndex && canSync
+              ? h('div', { style: styles.emptyActions },
+                  h('button', {
+                    type: 'button', style: styles.secondaryButton,
+                    onClick: () => startSync('quick', false, [selectedKb.id]),
+                  }, h(Icon, { name: 'refresh', size: 14 }), t('syncCurrent')))
+              : null,
           ));
+        } else {
+          parts.push(h('div', { key: 'content-results', style: styles.itemList },
+            items.map((item, i) => renderSearchResultRow(item, i))));
           if (current.error) {
-            parts.push(h('div', { key: 'search-more-error', style: styles.appendError },
-              h(ErrorNotice, {
-                text: tr(t, 'loadMoreError', { error: current.error }),
-                onRetry: () => performSearch(selectedKb.id, current.query, true, current.nextCursor, 'title'),
-                t,
-              }),
-            ));
-          } else if (mode === 'title' && current.isEnd === false) {
-            const disabled = !!current.loadingMore;
-            parts.push(h('button', {
-              key: 'search-more',
-              type: 'button',
-              style: btn(styles.loadMoreButton, disabled),
-              disabled,
-              onClick: () => performSearch(selectedKb.id, current.query, true, current.nextCursor, 'title'),
-            }, current.loadingMore ? t('loadingMore') : t('loadMore')));
+            parts.push(h('div', { key: 'search-error-more', style: styles.appendError },
+              h(ErrorNotice, { text: current.error, onRetry: () => performSearch(q, mode), t })));
           }
         }
-        return parts;
+        return h(React.Fragment, null, parts);
       };
+
+      const configured = !!(status && status.configured);
+      const pillText = configured
+        ? t('statusConnected')
+        : status ? t('statusNotConfigured') : statusError ? t('statusUnknown') : t('statusChecking');
 
       const renderContentColumn = () => {
         if (!selectedKb) {
@@ -4788,14 +5182,14 @@ window.__ModuleLoader__.load({
         const kbCount = typeof kb.contentCount === 'number' && isFinite(kb.contentCount) ? kb.contentCount : null;
         const meta = searchModeMeta(searchMode, t);
         const contentUnavailable = searchMode !== 'title' && !!(index && index.available === false);
-        const searchLoading = !!(search && search.loading && search.items.length === 0);
+        const searchLoading = !!(search && search.loading);
         const searchDisabled = titleInput.trim() === '' || searchLoading || contentUnavailable;
         const modeOptions = [
           { mode: 'title', label: t('modeTitle') },
           { mode: 'content', label: t('modeContent') },
         ];
         if (embeddingReady(index)) modeOptions.push({ mode: 'semantic', label: t('modeSemantic') });
-        const modeControl = h('div', { style: styles.modeSegmented, role: 'group', 'aria-label': t('modeLabel') },
+        const modeControl = h('div', { style: styles.modeSegmented, role: 'group', 'aria-label': t('modeTitle') },
           modeOptions.map((opt) => h('button', {
             key: opt.mode,
             type: 'button',
@@ -4811,18 +5205,8 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', style: styles.secondaryButton, onClick: () => selectMode('title') }, t('switchToTitleSearch')),
           ),
         );
-
-        return h('div', { style: styles.contentCard },
-          banner ? h(Banner, { kind: banner.kind, text: banner.text, onDismiss: clearBanner, t }) : null,
-          h('div', { style: styles.kbHeader },
-            h('div', { style: { minWidth: 0, flex: '1 1 240px' } },
-              h('h2', { style: styles.kbTitle }, kb.name || kb.id || ''),
-              kbDescription ? h('p', { style: styles.kbDescription }, kbDescription) : null,
-              kbCount !== null ? h('div', { style: styles.kbMeta }, formatCount(t, kbCount, 'contentCountOne', 'contentCount')) : null,
-            ),
-            modeControl,
-          ),
-          h('div', { style: styles.actionRow },
+        const renderSearchControls = () => h(React.Fragment, null,
+          h('div', { style: { ...styles.actionRow, marginTop: 12 } },
             h('div', { style: styles.titleSearchRow },
               h('input', {
                 type: 'text',
@@ -4836,7 +5220,7 @@ window.__ModuleLoader__.load({
                 onKeyDown: (event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault();
-                    startSearch(titleInput);
+                    if (!searchDisabled) startSearch(titleInput);
                   }
                 },
               }),
@@ -4852,21 +5236,51 @@ window.__ModuleLoader__.load({
                 onClick: () => startSearch(titleInput),
               }, searchLoading ? t('searching') : t('search')),
             ),
+            modeControl,
+          ),
+          h('div', { style: styles.searchHintRow },
+            h(Icon, { name: 'info', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', marginTop: 2 } }),
+            h('span', { style: { flex: 1, minWidth: 0 } }, meta.hint),
+          ),
+        );
+        const hasDocs = selectedDocuments.length > 0;
+        const totalTracked = Number(overview.total) || 0;
+        const kbMeta = [];
+        if (kbCount !== null) kbMeta.push(formatCount(t, kbCount, 'contentCountOne', 'contentCount'));
+        if (totalTracked > 0) kbMeta.push(tr(t, 'trackedDocCountWithTotal', { count: selectedDocuments.length, total: totalTracked }));
+        else kbMeta.push(tr(t, 'trackedDocCount', { count: selectedDocuments.length }));
+        return h('div', { style: styles.contentCard },
+          banner ? h(Banner, { kind: banner.kind, text: banner.text, onDismiss: clearBanner, t }) : null,
+          h('div', { style: styles.kbHeader },
+            h('div', { style: { minWidth: 0, flex: '1 1 240px' } },
+              h('h2', { style: styles.kbTitle }, kb.name || kb.id || ''),
+              kbDescription ? h('p', { style: styles.kbDescription }, kbDescription) : null,
+              h('div', { style: styles.kbMeta }, kbMeta.join(' · ')),
+            ),
+          ),
+          h('div', { style: styles.actionRow },
+            h('button', {
+              type: 'button',
+              style: { ...styles.secondaryButton, padding: '9px 12px' },
+              'aria-expanded': docPanelOpen,
+              'aria-controls': 'ima-doc-add-panel',
+              onClick: expandDocAdd,
+            }, h(Icon, { name: 'search', size: 15 }), t('docAddToggle')),
             h('button', {
               type: 'button',
               style: { ...styles.secondaryButton, padding: '9px 12px' },
               onClick: openImport,
             }, h(Icon, { name: 'link', size: 15 }), t('importButton')),
             h('button', {
-              type: 'button', 'aria-haspopup': 'dialog', style: { ...styles.secondaryButton, padding: '9px 12px' },
+              type: 'button',
+              'aria-haspopup': 'dialog',
+              style: { ...styles.secondaryButton, padding: '9px 12px' },
               onClick: () => setUploadOpen(true),
             }, h(Icon, { name: 'upload', size: 15 }), t('uploadButton')),
           ),
-          h('div', { style: styles.searchHintRow },
-            h(Icon, { name: 'info', size: 14, style: { color: 'var(--dsw-alias-label-tertiary)', marginTop: 2 } }),
-            h('span', { style: { flex: 1, minWidth: 0 } }, meta.hint),
-          ),
+          docPanelOpen ? renderDocAddPanel() : null,
           renderIndexBar(),
+          (hasDocs || search) ? renderSearchControls() : null,
           reader
             ? h(Reader, {
                 key: reader.item && reader.item.id != null ? String(reader.item.id) : 'reader',
@@ -4880,14 +5294,35 @@ window.__ModuleLoader__.load({
               ? renderSearch()
               : contentUnavailable
                 ? renderUnavailable()
-                : renderDirectory(),
+                : renderAddedDocuments(),
         );
       };
 
-      const configured = !!(status && status.configured);
-      const pillText = configured
-        ? t('statusConnected')
-        : status ? t('statusNotConfigured') : statusError ? t('statusUnknown') : t('statusChecking');
+      const renderRemoveConfirm = () => {
+        if (!removeTarget) return null;
+        const isKb = removeTarget.kind === 'kb';
+        const confirmText = tr(t, isKb ? 'kbRemoveConfirm' : 'docRemoveConfirm', { name: removeTarget.name });
+        const yesText = t(isKb ? 'kbRemoveConfirmYes' : 'docRemoveConfirmYes');
+        return h(Modal, {
+          title: t('removeTitle'),
+          t,
+          width: 520,
+          busy: removing,
+          onClose: cancelRemove,
+        },
+          h('p', { style: { margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.65, overflowWrap: 'anywhere' } }, confirmText),
+          removeError ? h(ErrorNotice, { text: removeError, t }) : null,
+          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap', marginTop: 14 } },
+            h('button', { type: 'button', style: styles.secondaryButton, disabled: removing, onClick: cancelRemove }, t('cancel')),
+            h('button', {
+              type: 'button',
+              style: btn(styles.dangerButton, removing),
+              disabled: removing,
+              onClick: confirmRemove,
+            }, removing ? t('removingText') : yesText),
+          ),
+        );
+      };
 
       let body;
       if (status && status.configured) {
@@ -4966,16 +5401,22 @@ window.__ModuleLoader__.load({
           ? h(ConfigDialog, { ctx, t, onClose: closeConfig, onStatusChange: handleStatusChange, onIndexChange: applyIndexSnapshot })
           : null,
         uploadOpen && selectedKb ? h(UploadDialog, {
-          initialPath: [{ id: selectedKb.id, name: selectedKb.name || selectedKb.id },
-            ...(folderId ? (path[path.length - 1]?.id === folderId ? path.filter((part) => part.id !== selectedKb.id) : [{ id: folderId, name: folderId }]) : [])],
-          t, onClose: () => setUploadOpen(false), onUploaded: handleUploaded,
+          initialPath: [{ id: selectedKb.id, name: selectedKb.name || selectedKb.id }],
+          trackedKbs: knowledgeBases,
+          t,
+          onClose: () => setUploadOpen(false),
+          onUploaded: handleUploaded,
         }) : null,
-        importOpen && selectedKb
-          ? h(ImportDialog, { kb: selectedKb, t, onClose: closeImport, onImported: handleImported })
-          : null,
+        importOpen && selectedKb ? h(ImportDialog, {
+          kb: selectedKb,
+          trackedKbs: knowledgeBases,
+          t,
+          onClose: closeImport,
+          onImported: handleImported,
+        }) : null,
+        renderRemoveConfirm(),
       );
     }
-
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {

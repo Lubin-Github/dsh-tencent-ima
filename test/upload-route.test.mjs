@@ -39,7 +39,7 @@ test('binary upload preserves bytes, decodes the folder and limits response fiel
     c.close();
   } });
   const response = await handle(request({ 'x-ima-folder': 'folder%2B1' }, stream));
-  assert.deepEqual(await response.json(), { ok: true, name, mediaId: 'm1', syncScheduled: true });
+  assert.deepEqual(await response.json(), { ok: true, name, mediaId: 'm1', syncScheduled: true, tracked: false });
   assert.deepEqual(calls[0], { name, knowledgeBaseId: 'kb+1', folderId: 'folder+1', bytes });
   assert.equal((await handle(request({ 'content-length': String(bytes.length) }))).status, 200);
   assert.equal(calls[1].folderId, '');
@@ -83,13 +83,12 @@ test('concurrent request receives 429, upload slot is released on errors and sec
   assert(!JSON.stringify(await failed.json()).includes('private-upload-details'));
 });
 
-test('upload follow-up respects sync scope and shutdown', () => {
+test('upload follow-up queues tracked-target refreshes and respects shutdown', () => {
   const disabled = createIndexer({}, { syncEnabled: false });
-  const scoped = createIndexer({}, { syncKnowledgeBaseIds: ['kb1'] });
+  const enabled = createIndexer({}, {});
   assert.equal(disabled.scheduleSoon(800, 'kb1'), false);
-  assert.equal(scoped.scheduleSoon(800, 'kb2'), false);
-  assert.equal(scoped.scheduleSoon(800, 'kb1'), true);
-  scoped.stop();
+  assert.equal(enabled.scheduleSoon(800, 'kb1'), true);
+  enabled.stop();
   disabled.stop();
-  assert.equal(scoped.scheduleSoon(800, 'kb1'), false);
+  assert.equal(enabled.scheduleSoon(800, 'kb1'), false);
 });
